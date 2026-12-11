@@ -1,0 +1,55 @@
+---
+import ThemeToggle from '../svelte/ThemeToggle.svelte';
+import { localizedPath, type Lang } from '../../lib/blog';
+import { ui } from '../../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  /** Locale-agnostic path of the current page (for the language switcher). */
+  path: string;
+  /** False when the page has no counterpart in the other language (e.g. 404):
+   *  the switcher then links to the other locale's home instead. */
+  alternate?: boolean;
+}
+
+const { lang, path, alternate = true } = Astro.props;
+const t = ui(lang);
+const otherLang: Lang = lang === 'it' ? 'en' : 'it';
+
+const links = [
+  { href: localizedPath(lang, '/'), label: t.nav.home },
+  { href: localizedPath(lang, '/blog/'), label: t.nav.blog },
+  { href: localizedPath(lang, '/tags/'), label: t.nav.tags },
+  { href: localizedPath(lang, '/about/'), label: t.nav.about },
+];
+---
+
+<header class="border-b border-neutral-200 dark:border-neutral-800">
+  <div class="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4">
+    <a href={localizedPath(lang, '/')} class="font-bold tracking-tight">
+      {t.siteTitle}
+    </a>
+    <nav class="flex flex-wrap items-center gap-x-4 text-sm" aria-label="Main">
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            class="text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
+          >
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="ml-auto flex items-center gap-3 text-sm">
+      <a
+        href={localizedPath(otherLang, alternate ? path : '/')}
+        hreflang={alternate ? otherLang : undefined}
+        class="font-medium text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
+      >
+        {otherLang === 'en' ? 'EN' : 'IT'}
+      </a>
+      <ThemeToggle client:load />
+    </div>
+  </div>
+</header>

@@ -1,0 +1,41 @@
+---
+title: 'Demo: componenti Svelte dentro un articolo MDX'
+description: 'Un esempio di come embeddare un componente Svelte 5 interattivo direttamente nel corpo di un post.'
+pubDate: 2026-12-05
+updatedDate: 2026-12-09
+tags: ['svelte', 'demo']
+---
+
+import Counter from '../../../components/svelte/Counter.svelte';
+
+Questo articolo dimostra che è possibile inserire componenti interattivi
+Svelte 5 dentro il contenuto MDX, con le stesse isole usate nel resto del sito.
+
+## Il componente
+
+Qui sotto c'è un contatore: il valore iniziale arriva dalle props passate
+dall'MDX (`initial={41}`), lo stato è gestito con le rune di Svelte 5
+(`$state`).
+
+<Counter initial={41} client:visible />
+
+## Perché conta
+
+Combinando rendering statico (veloce, indicizzabile) e isole idratate solo
+per i blocchi interattivi, possiamo scrivere articoli ricchi senza pagare il
+costo di un framework JavaScript sull'intera pagina.
+
+## Codice
+
+Anche il codice resta semplice da scrivere, con evidenziazione della sintassi:
+
+```python
+import torch
+
+model = torch.nn.Sequential(
+    torch.nn.Linear(784, 128),
+    torch.nn.ReLU(),
+    torch.nn.Linear(128, 10),
+)
+print(sum(p.numel() for p in model.parameters()))
+```

@@ -1,0 +1,25 @@
+---
+import { localizedPath, type Lang } from '../../lib/blog';
+import { ui } from '../../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui(lang);
+---
+
+<footer class="border-t border-neutral-200 dark:border-neutral-800">
+  <div
+    class="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-6 text-sm text-neutral-500 dark:text-neutral-400"
+  >
+    <p>{t.footerNote}</p>
+    <a
+      href={localizedPath(lang, '/rss.xml')}
+      class="ml-auto hover:text-neutral-950 dark:hover:text-white"
+    >
+      {t.rss}
+    </a>
+  </div>
+</footer>

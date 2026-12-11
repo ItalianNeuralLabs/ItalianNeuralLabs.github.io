@@ -1,0 +1,46 @@
+---
+import {
+  formatDate,
+  localizedPath,
+  postPath,
+  postSlug,
+  type Lang,
+  type Post,
+} from '../../lib/blog';
+
+interface Props {
+  post: Post;
+  lang: Lang;
+}
+
+const { post, lang } = Astro.props;
+---
+
+<article class="border-b border-neutral-200 py-6 last:border-b-0 dark:border-neutral-800">
+  <p class="text-sm text-neutral-500 dark:text-neutral-400">
+    <time datetime={post.data.pubDate.toISOString()}>
+      {formatDate(lang, post.data.pubDate)}
+    </time>
+    {
+      post.data.tags.length > 0 && (
+        <span>
+          {' · '}
+          {post.data.tags.map((tag) => (
+            <a
+              href={localizedPath(lang, `/tags/${tag}/`)}
+              class="hover:text-neutral-950 dark:hover:text-white"
+            >
+              #{tag}
+            </a>
+          ))}
+        </span>
+      )
+    }
+  </p>
+  <h3 class="mt-1 text-xl font-semibold tracking-tight">
+    <a href={postPath(lang, postSlug(post))} class="hover:underline">
+      {post.data.title}
+    </a>
+  </h3>
+  <p class="mt-2 text-neutral-600 dark:text-neutral-300">{post.data.description}</p>
+</article>

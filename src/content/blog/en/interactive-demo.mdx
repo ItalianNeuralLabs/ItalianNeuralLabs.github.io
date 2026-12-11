@@ -1,0 +1,40 @@
+---
+title: 'Demo: Svelte components inside an MDX post'
+description: 'An example of embedding an interactive Svelte 5 component directly in the body of a post.'
+pubDate: 2026-12-05
+updatedDate: 2026-12-09
+tags: ['svelte', 'demo']
+---
+
+import Counter from '../../../components/svelte/Counter.svelte';
+
+This post shows that you can drop interactive Svelte 5 components right into
+MDX content, using the same islands as the rest of the site.
+
+## The component
+
+Below is a counter: its initial value comes from the props passed by MDX
+(`initial={41}`), and its state is managed with Svelte 5 runes (`$state`).
+
+<Counter initial={41} client:visible />
+
+## Why it matters
+
+By combining static rendering (fast, indexable) with islands hydrated only
+for the interactive blocks, we can write rich posts without paying for a
+JavaScript framework on the whole page.
+
+## Code
+
+Code stays simple to write too, with syntax highlighting:
+
+```python
+import torch
+
+model = torch.nn.Sequential(
+    torch.nn.Linear(784, 128),
+    torch.nn.ReLU(),
+    torch.nn.Linear(128, 10),
+)
+print(sum(p.numel() for p in model.parameters()))
+```

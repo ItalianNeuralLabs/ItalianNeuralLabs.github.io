@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../site/PostCard.astro';
+import type { Lang, Post } from '../../lib/blog';
+
+interface Props {
+  lang: Lang;
+  tag: string;
+  posts: Post[];
+}
+
+const { lang, tag, posts } = Astro.props;
+---
+
+<BaseLayout lang={lang} title={`#${tag}`} path={`/tags/${tag}/`}>
+  <h1 class="text-3xl font-bold tracking-tight">#{tag}</h1>
+  <div class="mt-4">
+    {posts.map((post) => <PostCard post={post} lang={lang} />)}
+  </div>
+</BaseLayout>

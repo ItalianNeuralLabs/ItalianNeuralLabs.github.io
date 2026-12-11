@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { Lang } from '../../lib/blog';
+import { ui } from '../../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui(lang);
+---
+
+<BaseLayout lang={lang} title={`${t.aboutTitle} — ${t.siteTitle}`} path="/about/">
+  <h1 class="text-3xl font-bold tracking-tight">{t.aboutTitle}</h1>
+  <div class="prose mt-6 max-w-none dark:prose-invert">
+    {t.aboutBody.map((paragraph) => <p>{paragraph}</p>)}
+  </div>
+</BaseLayout>

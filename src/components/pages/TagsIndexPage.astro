@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { collectTags, getPosts, localizedPath, type Lang } from '../../lib/blog';
+import { ui } from '../../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui(lang);
+const tags = collectTags(await getPosts(lang));
+---
+
+<BaseLayout lang={lang} title={`${t.tags} — ${t.siteTitle}`} path="/tags/">
+  <h1 class="text-3xl font-bold tracking-tight">{t.tags}</h1>
+  <ul class="mt-8 flex flex-wrap gap-3">
+    {
+      tags.map((tag) => (
+        <li>
+          <a
+            href={localizedPath(lang, `/tags/${tag}/`)}
+            class="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+          >
+            #{tag}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>

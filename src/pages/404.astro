@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { localizedPath } from '../lib/blog';
+import { ui } from '../lib/i18n';
+
+const t = ui('it');
+---
+
+<BaseLayout lang="it" title={`${t.notFoundTitle} — ${t.siteTitle}`} path="/404/" alternate={false}>
+  <h1 class="text-3xl font-bold tracking-tight">{t.notFoundTitle}</h1>
+  <p class="mt-4 text-neutral-600 dark:text-neutral-300">{t.notFoundBody}</p>
+  <p class="mt-6">
+    <a href={localizedPath('it', '/')} class="font-medium hover:underline">
+      {t.backHome} →
+    </a>
+  </p>
+</BaseLayout>

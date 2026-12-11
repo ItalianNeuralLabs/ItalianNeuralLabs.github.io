@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Search from '../svelte/Search.svelte';
+import { formatDate, getPosts, postPath, postSlug, type Lang } from '../../lib/blog';
+import { ui } from '../../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui(lang);
+const posts = await getPosts(lang);
+
+const searchPosts = posts.map((post) => ({
+  title: post.data.title,
+  description: post.data.description,
+  url: postPath(lang, postSlug(post)),
+  tags: post.data.tags,
+  dateLabel: formatDate(lang, post.data.pubDate),
+}));
+---
+
+<BaseLayout lang={lang} title={`${t.allPosts} — ${t.siteTitle}`} path="/blog/">
+  <h1 class="text-3xl font-bold tracking-tight">{t.allPosts}</h1>
+  <div class="mt-8">
+    {/* Interactive island: filtering happens entirely on the client. */}
+    <Search
+      client:visible
+      posts={searchPosts}
+      placeholder={t.searchPlaceholder}
+      emptyText={t.searchEmpty}
+    />
+  </div>
+</BaseLayout>
