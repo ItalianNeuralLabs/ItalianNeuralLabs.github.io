@@ -24,7 +24,6 @@ export const UI = {
     aboutTitle: 'Chi siamo',
     aboutBody: [
       'Italian Neural Labs è un progetto editoriale aperto dedicato alle reti neurali e all’intelligenza artificiale: tutorial, spiegazioni tecniche e note di ricerca, in italiano e in inglese.',
-      'Questo blog è interamente statico: i contenuti sono file MDX versionati su GitHub e il sito viene generato con Astro, con isole interattive in Svelte 5.',
     ],
   },
   en: {
@@ -50,7 +49,6 @@ export const UI = {
     aboutTitle: 'About',
     aboutBody: [
       'Italian Neural Labs is an open editorial project about neural networks and artificial intelligence: tutorials, technical explainers, and research notes, in Italian and in English.',
-      'This blog is fully static: content lives in MDX files versioned on GitHub and the site is generated with Astro, with interactive islands in Svelte 5.',
     ],
   },
 } as const;
