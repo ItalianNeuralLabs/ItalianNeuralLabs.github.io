@@ -1,5 +1,8 @@
 ---
 import { render } from 'astro:content';
+// KaTeX stylesheet (fonts included): only post pages render math, so only
+// they pay for it. Rendering itself happens at build time, no client JS.
+import 'katex/dist/katex.min.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TableOfContents from '../svelte/TableOfContents.svelte';
 import {

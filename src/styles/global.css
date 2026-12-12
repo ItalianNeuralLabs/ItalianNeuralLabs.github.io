@@ -10,6 +10,16 @@
     "Liberation Mono", monospace;
 }
 
+@layer components {
+  /* KaTeX display equations can exceed narrow viewports: scroll them
+     horizontally instead of overflowing the page. */
+  .prose .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block: 0.25rem;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
