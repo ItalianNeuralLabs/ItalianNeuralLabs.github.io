@@ -4,9 +4,14 @@ description: 'Un esempio di come embeddare un componente Svelte 5 interattivo di
 pubDate: 2026-12-05
 updatedDate: 2026-12-09
 tags: ['svelte', 'demo']
+draft: true
 ---
 
 import Counter from '../../../components/svelte/Counter.svelte';
+
+Se stai leggendo questa pagina sul sito pubblicato, qualcosa non va:
+le bozze (`draft: true`) devono essere escluse dalla build di produzione.
+In sviluppo locale (`bun run dev`) invece compaiono, così puoi rileggerle.
 
 Questo articolo dimostra che è possibile inserire componenti interattivi
 Svelte 5 dentro il contenuto MDX, con le stesse isole usate nel resto del sito.
