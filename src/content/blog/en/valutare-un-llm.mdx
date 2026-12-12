@@ -26,11 +26,11 @@ was done with quantized weights.
 
 | Quantization | Weight per parameter |
 |----------------|--------------------|
-| FP32           | 4B                 |
-| BF16           | 2B                 |
-| INT8 / FP8     | 1B                 |
-| Q4             | 4 bytes            |
-| Qn             | n bytes            |
+| FP32           | 4 bytes            |
+| BF16           | 2 bytes            |
+| INT8 / FP8     | 1 byte             |
+| Q4             | 4 bits             |
+| Qn             | n bits             |
 
 From this you can work out how much a model weighs on disk, and how much space it will take up in VRAM/RAM without counting the context window.
 
