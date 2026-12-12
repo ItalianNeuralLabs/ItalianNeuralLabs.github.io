@@ -1,0 +1,115 @@
+---
+title: 'Come valutare un LLM'
+description: 'Una riflessione su come valutare un LLM'
+pubDate: 2026-12-12
+tags: ['ai', 'llm']
+draft: true
+---
+
+Gli LLM sono molto utili e hanno rivoluzionato l'informatica ormai, ne escono di continuo ed e' facile sentirsi presi dalla
+sensazione di essere lasciati indietro.
+Quando ne viene presentato uno nuovo sembra che il penultimo sia da buttare, che siano tutti lo stato dell'arte, ma
+questo approccio non e' scentifico.
+Bisogna capire quale e' il modello giusto per le nostre esigenze in base ai dati che abbiamo.
+
+Per valutare un LLM andiamo a vedere le caratteristiche tecniche, le principali, andandolo a vedere come una black box.
+Un po' come se vedendo un'auto andaste a vedere i cavalli e il consumo al litro.
+
+## Peso di un modello
+
+Iniziamo dalla dimensione di un LLM questa e' espressa dal numero di parametri, spesso in miliardi di parametri, espressi in B
+(Billions).
+
+Il peso del parametro dipende dalla quantizzazione, la quantizzazione permette di ridurre la dimensione del modello
+con un compromesso nelle prestazioni. A meno con sia QAT (Quantization Aware Training), cioe' si sia fatto un training specifico
+con i pesi quantizzati.
+
+| Quantizzazione | Peso per parametro |
+|----------------|--------------------|
+| FP32           | 4B                 |
+| BF16           | 2B                 |
+| INT8 / FP8     | 1B                 |
+| Q4             | 4 byte             |
+| Qn             | n byte             |
+
+Da qui potete capire quanto pesa un modello su disco, e quanto occupera' in VRAM/RAM senza contare la finestra di contesto.
+
+Il peso incide anche anche sulla velocita' del modello.
+Qui pero' entra in gioco l'architettura del modello, la principale architettura usata e' la Mixture of Experts.
+
+### Mixture of Experts (MoE)
+
+In un architettura MoE non tutti i pesi del modello vengono attivati, ma si divide il modello in "esperti" e solo una parte di 
+essi vengono attivati, gli esperti attivati variano in base ai dati in input. La logica e' che se si fa una domanda di 
+matematica si attiva l'esperto di matematica, se si fa una domanda di informatica di attiva l'esperto di informatica.
+
+Di solito si attivano n esperti routed (in base all'input) e un esperto shared (che si attiva sempre).
+Per saperne il peso basta vedere i parametri attivi e i parametri totali di solito riportati entrambi nel nome:
+ad esempio quen4-35B-3B ha 35 miliardi di parametri totali e 3 miliardi attivi (escludendo gli ngram una particolarita' di qwen
+e pochi altri).
+
+Sebbene la tecnica sia utile espone una pecca: i pesi devono stare tutti in memoria.
+Questo porta ad un tradeoff dove si sceglie di sacrificare memoria al posto di computazione, un modello denso di solito riesce
+ad avere prestazioni superiori per parametro totale.
+*Sopratutto sui modelli piccoli in locale di solito si e' limitati dalla RAM nel lanciare un modello.*
+
+## Valutazione di un modello
+
+Per valutare un modello bisogna rifarci ad un benchmark, e' l'unico modo per valutarlo senza averlo sotto mano.
+Bisogna dire che i benchmark spesso soffrono di contaminazione, se sono pubblici i modelli possono conoscerli e fare training
+specifico su di essi. Per mitigare questo problema molti benchmark hanno una parte privata dei dati.
+Quindi bisogna prendere i risultati con un pizzico di sale, e cercare una suite di benchmark robusta e ampia.
+
+In questo periodo si e' praticamente imposta come suite di benchmark [Artificial Analysis](https://artificialanalysis.ai/).
+Quindi mi basero' su questi.
+
+### Token di ragionamento e token usati per i tool
+
+Prima di vedere i benchmark pero' un riflessione: il risultato di un benchmark e' dovuto al modello ma anche a quanto questo 
+"ragiona" per risolvere i problemi del benchmark.
+Per misurare quanto ragiona un modello si vanno a vedere i token prodotti dal ragionamento di un modello.
+Un'altra misura e' quante chiamate agli strumenti usa: in pratica quanti file legge, modifica e quanti comandi lancia.
+Anche qui queste operazioni si fanno tramite token.
+
+Si ha quindi i token della risposta e i token di pensiero.
+
+### Tempo per task
+Il tempo per task e' funzione quindi dei token di pensiero, token per i tool, il tempo di risposta dei tool, e della velocita'
+di produzione dei token. La velocita' di produzione dei token e' funzione del peso del modello.
+
+$$
+Tps = F(activeParam) \\
+Ttask = TPS * (TokenThink + TokenTool*ToolCalls + TokenAnswer) + ToolCalls*ToolLatency
+$$
+
+### Costo per task
+Il costo per task e' sempre funzione dei token usati e del prezzo per token.
+Il prezzo per token e' espresso in dollari per millioni di token, questo di solito cambia tra token in input e token in output.
+**I token in output di solito costano di piu' di quelli in input.**
+Esiste anche un meccanismo di cache che permette di pagare meno i token riutilizzati, molti tool lo sfruttano.
+
+$$
+Cost = \\ CostInput*TokenInput + CostOutput*(TokenThink + TokenTool*ToolCalls + TokenAnswer)
+$$
+
+### Valutazione benchmark AA
+
+Il benchmark di artificial analysis offre ad oggi l'intelligence index che e' composto dai sequenti 9 benchmark.
+(Artificial Analysis Intelligence Index Benchmark v5.0.2).
+
+| Benchmark     | Cosa valuta | Dataset Privati % |
+|---------------|-------------|---------|
+| AA briefcase 1.1 | lavoro di ufficio come presentazioni, memo, fogli di calcolo | 100% |
+| Automation Bench AA | Finanza, Hr, Marketing, Operations, Support vendite | 100% |
+| Terminal Bench 4.1 | Task  da riga di comando (sviluppo software, ML, sicurezza, sistemistica, hardware) | 0% |
+| FrontierCode-AA 2.0 | Programmazione: valutando se le modifiche sarebbero valide da essere accettate da un maintainer | 100% |
+| AA-Omniscience v1.1 | Accuratezza fattuale e propensione alle allucinazioni su finanza, legge, medicina, scienze, economia | 90% |
+| GDP.pdf | Analisi su lunghi documenti PDF professionali | 0% |
+| HLE-Diamond | Versione ripulita tratta da Humanity's Last Exam | vanno accettate le condizioni |
+| CritPt v2 (Hard Subset) | Problemi inediti di fisica teorica e computazionale a livello di ricerca accademica | 100% |
+| Terminal-Bench-Science 0.1 | Workflow scientifici reali (biologia, fisica, scienze della terra, matematica e ingegneria) eseguiti da terminale | 0% |
+
+## Conclusione
+
+Ho fatto una panoramica di come si puo' valutare un LLM a livello di caratteristiche, ora ci sono tutti gli strumenti
+per poter capire quale LLM e' adatto per i nostri scopi.

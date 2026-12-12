@@ -4,7 +4,7 @@ Static bilingual blog for Italian Neural Labs, hosted on GitHub Pages.
 
 ## Stack
 
-- Astro 7 (static output, no adapter), MDX (`@astrojs/mdx`), Sitemap, RSS — see `astro.config.mjs`
+- Astro 7 (static output, no adapter), MDX (`@astrojs/mdx`), Sitemap, RSS — see `astro.config.mjs`. Markdown processor is Sätteri (`@astrojs/markdown-satteri`, Astro 7 default) — **not** the legacy unified/remark/rehype pipeline, so `remark-*`/`rehype-*` plugins don't apply.
 - Svelte 5 interactive islands via `@astrojs/svelte` (`svelte.config.js` uses `vitePreprocess()`); components in `src/components/svelte/`
 - Tailwind CSS v4 via `@tailwindcss/vite` (`src/styles/global.css`, CSS-first `@theme`/`@plugin`)
 - Package manager: **Bun 1.4.3** (`packageManager` field in `package.json`, `bun.lock` committed). Never use npm/pnpm/yarn.
@@ -40,6 +40,12 @@ Frontmatter schema is in `src/content.config.ts`: `title`, `description`,
 
 `draft: true` posts are excluded from production builds (lists, post pages,
 RSS, sitemap) by `getPosts()` in `src/lib/blog.ts`, but visible in dev.
+
+## Math
+
+- LaTeX math in posts, rendered to HTML+MathML at **build time with KaTeX** (no client JS). Sätteri parses (`features: { math: true }` in `astro.config.mjs`); `plugins/satteri-katex.js` is a small vendored MDAST plugin that renders each math node. It must stay an **MDAST** plugin: Astro's highlighter runs before HAST plugins and would claim display math (`<pre><code>`) as a plaintext code block.
+- Syntax: inline `$E = mc^2$`, display `$$…$$` on its own lines. Escape a literal dollar as `\$`; `$…$` inside code spans/fences stays literal. A malformed expression doesn't break the build — it renders as a red `katex-error` span showing the source.
+- KaTeX CSS+fonts are imported only by `src/components/pages/PostPage.astro`, so non-post pages don't pay for them; display equations scroll horizontally on narrow viewports (`.prose .katex-display` in `src/styles/global.css`).
 
 ## Deployment
 
