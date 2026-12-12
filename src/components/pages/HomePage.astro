@@ -1,6 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostCard from '../site/PostCard.astro';
+import NeuralCanvas from '../svelte/NeuralCanvas.svelte';
+import Typewriter from '../svelte/Typewriter.svelte';
+import PromptPlayground from '../svelte/PromptPlayground.svelte';
 import { getPosts, localizedPath, type Lang } from '../../lib/blog';
 import { ui } from '../../lib/i18n';
 
@@ -10,27 +13,205 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = ui(lang);
+const h = t.home;
 const posts = (await getPosts(lang)).slice(0, 3);
+
+const playgroundLabels = {
+  title: h.playground.window,
+  idle: h.playground.idle,
+  thinking: h.playground.thinking,
+  tokens: h.playground.tokens,
+  cta: h.playground.cta,
+  disclaimer: h.playground.disclaimer,
+  choose: h.playground.choose,
+};
 ---
 
-<BaseLayout lang={lang} title={t.siteTitle} path="/">
-  <section>
-    <h1 class="text-4xl font-bold tracking-tight">{t.siteTitle}</h1>
-    <p class="mt-4 text-lg text-neutral-600 dark:text-neutral-300">{t.tagline}</p>
+<BaseLayout lang={lang} title={t.siteTitle} path="/" wide>
+  <!-- Hero -->
+  <section class="relative isolate overflow-hidden" data-neural-host>
+    <div class="bg-grid absolute inset-0 -z-10" aria-hidden="true"></div>
+
+    <!-- Animated background layers (decorative, CSS only) -->
+    <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      <!-- Drifting glow orbs -->
+      <div
+        class="animate-drift absolute -left-24 top-10 size-[26rem] rounded-full bg-cyan-500/25 blur-3xl"
+      >
+      </div>
+      <div
+        class="animate-drift absolute -right-16 top-1/3 size-[30rem] rounded-full bg-fuchsia-500/20 blur-3xl [animation-delay:-6s] [animation-duration:24s]"
+      >
+      </div>
+      <div
+        class="animate-drift absolute bottom-0 left-1/3 size-[22rem] rounded-full bg-indigo-500/25 blur-3xl [animation-delay:-12s] [animation-duration:20s]"
+      >
+      </div>
+
+      <!-- Slowly rotating orbital rings -->
+      <div class="absolute right-[-14rem] top-1/2 -translate-y-1/2">
+        <div
+          class="animate-spin-slow size-[40rem] rounded-full border border-dashed border-cyan-500/30 dark:border-cyan-300/20"
+        >
+        </div>
+      </div>
+      <div class="absolute right-[-8rem] top-1/2 -translate-y-1/2">
+        <div
+          class="animate-spin-slow size-[28rem] rounded-full border border-fuchsia-500/30 [animation-direction:reverse] [animation-duration:40s] dark:border-fuchsia-300/20"
+        >
+        </div>
+      </div>
+
+      <!-- Scanning line sweeping down the hero -->
+      <div
+        class="animate-scan absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-transparent via-cyan-400/10 to-transparent"
+      >
+      </div>
+    </div>
+
+    <NeuralCanvas client:load />
+
+    <div
+      class="relative mx-auto flex min-h-[78vh] w-full max-w-5xl flex-col justify-center px-4 py-20"
+    >
+      <p
+        class="animate-rise inline-flex w-fit items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-700 dark:text-cyan-200"
+      >
+        <span class="relative flex size-2">
+          <span
+            class="animate-ping-soft absolute inline-flex size-full rounded-full bg-cyan-500 opacity-75"
+          ></span>
+          <span class="relative inline-flex size-2 rounded-full bg-cyan-500"></span>
+        </span>
+        {h.badge}
+      </p>
+
+      <h1
+        class="animate-rise mt-6 text-5xl font-bold tracking-tight [animation-delay:120ms] sm:text-7xl"
+      >
+        <span class="text-gradient">{t.siteTitle}</span>
+      </h1>
+
+      <p
+        class="animate-rise mt-6 text-2xl font-medium text-neutral-800 [animation-delay:240ms] sm:text-3xl dark:text-neutral-100"
+      >
+        {h.heroPrefix}{' '}
+        <Typewriter words={h.words} client:load />
+      </p>
+
+      <p
+        class="animate-rise mt-5 max-w-xl text-lg text-neutral-600 [animation-delay:360ms] dark:text-neutral-300"
+      >
+        {t.tagline}
+      </p>
+
+      <div class="animate-rise mt-8 flex flex-wrap gap-3 [animation-delay:480ms]">
+        <a
+          href={localizedPath(lang, '/blog/')}
+          class="rounded-xl bg-gradient-to-r from-cyan-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-cyan-500/25 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95"
+        >
+          {h.ctaPrimary} →
+        </a>
+        <a
+          href={localizedPath(lang, '/about/')}
+          class="rounded-xl border border-neutral-300 px-5 py-3 text-sm font-semibold transition hover:-translate-y-0.5 hover:border-cyan-500 dark:border-white/20 dark:hover:border-cyan-300"
+        >
+          {h.ctaSecondary}
+        </a>
+      </div>
+
+      <p
+        class="animate-rise mt-12 font-mono text-xs text-neutral-500 [animation-delay:700ms] dark:text-neutral-400"
+      >
+        <span class="text-cyan-600 dark:text-cyan-300">//</span>
+        {h.hint}
+      </p>
+    </div>
   </section>
 
-  <section class="mt-12">
-    <div class="flex items-baseline justify-between">
-      <h2 class="text-2xl font-semibold tracking-tight">{t.latestPosts}</h2>
-      <a
-        href={localizedPath(lang, '/blog/')}
-        class="text-sm font-medium hover:underline"
-      >
+  <!-- Topic ticker -->
+  <div
+    class="overflow-hidden border-y border-neutral-200 py-4 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)] dark:border-white/10"
+    aria-hidden="true"
+  >
+    <div class="animate-marquee flex w-max hover:[animation-play-state:paused]">
+      {
+        [0, 1].map(() => (
+          <ul class="flex shrink-0 items-center gap-10 pr-10 font-mono text-sm text-neutral-500 dark:text-neutral-400">
+            {h.marquee.map((word) => (
+              <li class="flex items-center gap-10">
+                <span>{word}</span>
+                <span class="text-cyan-500/70">◆</span>
+              </li>
+            ))}
+          </ul>
+        ))
+      }
+    </div>
+  </div>
+
+  <!-- Playground -->
+  <section class="mx-auto w-full max-w-5xl px-4 py-20">
+    <div class="grid items-start gap-10 lg:grid-cols-5">
+      <div class="lg:col-span-2" data-reveal>
+        <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">{h.playground.title}</h2>
+        <p class="mt-4 text-neutral-600 dark:text-neutral-300">{h.playground.subtitle}</p>
+      </div>
+      <div class="lg:col-span-3" data-reveal style="--reveal-delay: 120ms">
+        <PromptPlayground
+          client:visible
+          topics={h.playground.topics}
+          labels={playgroundLabels}
+          href={localizedPath(lang, '/blog/')}
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Topics -->
+  <section class="mx-auto w-full max-w-5xl px-4 pb-20">
+    <h2 class="text-3xl font-bold tracking-tight sm:text-4xl" data-reveal>
+      {h.topicsSection.title}
+    </h2>
+    <div class="mt-8 grid gap-4 sm:grid-cols-2">
+      {
+        h.topicsSection.items.map((item, i) => (
+          <a
+            href={localizedPath(lang, '/blog/')}
+            data-reveal
+            style={`--reveal-delay: ${i * 90}ms`}
+            class="spotlight group rounded-2xl border border-neutral-200 bg-white/60 p-6 transition duration-300 hover:-translate-y-1 hover:border-cyan-400/60 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-cyan-300/50"
+          >
+            <span class="relative font-mono text-sm text-cyan-700 dark:text-cyan-300">{item.n}</span>
+            <h3 class="relative mt-3 text-xl font-semibold tracking-tight">{item.title}</h3>
+            <p class="relative mt-2 text-neutral-600 dark:text-neutral-300">{item.body}</p>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Latest posts -->
+  <section class="mx-auto w-full max-w-5xl px-4 pb-24">
+    <div class="flex items-baseline justify-between" data-reveal>
+      <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">{t.latestPosts}</h2>
+      <a href={localizedPath(lang, '/blog/')} class="nav-link text-sm font-medium">
         {t.allPosts} →
       </a>
     </div>
-    <div class="mt-2">
+    <div class="mt-4">
       {posts.map((post) => <PostCard post={post} lang={lang} />)}
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  // Feed the cursor position to .spotlight cards so their glow follows the mouse.
+  document.querySelectorAll<HTMLElement>('.spotlight').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    });
+  });
+</script>
