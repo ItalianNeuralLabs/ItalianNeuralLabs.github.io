@@ -4,9 +4,11 @@ import { ui } from '../../lib/i18n';
 
 interface Props {
   lang: Lang;
+  /** Match BaseLayout's postWide column (post pages): `max-w-6xl` instead of the default `max-w-5xl`. */
+  postWide?: boolean;
 }
 
-const { lang } = Astro.props;
+const { lang, postWide = false } = Astro.props;
 const t = ui(lang);
 ---
 
@@ -17,7 +19,7 @@ const t = ui(lang);
   >
   </div>
   <div
-    class="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-6 text-sm text-neutral-500 dark:text-neutral-400"
+    class={`mx-auto flex w-full ${postWide ? 'max-w-6xl' : 'max-w-5xl'} flex-wrap items-center gap-x-4 gap-y-2 px-4 py-6 text-sm text-neutral-500 dark:text-neutral-400`}
   >
     <p>{t.footerNote}</p>
     <a
