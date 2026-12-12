@@ -10,9 +10,11 @@ interface Props {
   /** False when the page has no counterpart in the other language (e.g. 404):
    *  the switcher then links to the other locale's home instead. */
   alternate?: boolean;
+  /** Match BaseLayout's wide column (post pages): `max-w-6xl` instead of `max-w-3xl`. */
+  wide?: boolean;
 }
 
-const { lang, path, alternate = true } = Astro.props;
+const { lang, path, alternate = true, wide = false } = Astro.props;
 const t = ui(lang);
 const otherLang: Lang = lang === 'it' ? 'en' : 'it';
 
@@ -25,7 +27,9 @@ const links = [
 ---
 
 <header class="border-b border-neutral-200 dark:border-neutral-800">
-  <div class="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4">
+  <div
+    class={`mx-auto flex w-full ${wide ? 'max-w-6xl' : 'max-w-3xl'} flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4`}
+  >
     <a href={localizedPath(lang, '/')} class="font-bold tracking-tight">
       {t.siteTitle}
     </a>

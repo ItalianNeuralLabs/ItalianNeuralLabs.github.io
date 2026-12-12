@@ -1,0 +1,115 @@
+---
+title: 'How to evaluate an LLM'
+description: 'A reflection on how to evaluate an LLM'
+pubDate: 2026-12-12
+tags: ['ai', 'llm']
+draft: true
+---
+
+LLMs are very useful and by now they have revolutionized computer science; new ones keep coming out and it is easy to be
+gripped by the feeling of being left behind.
+When a new one is presented, it seems like the previous one is already disposable, that they are all state of the art, but
+this approach is not scientific.
+You need to understand which model is right for your needs based on the data you have.
+
+To evaluate an LLM we look at its main technical characteristics, viewing it as a black box.
+A bit like looking at a car and checking its horsepower and its fuel consumption per liter.
+
+## Weight of a model
+
+Let's start with the size of an LLM: it is expressed by the number of parameters, often in billions of parameters, written as B
+(Billions).
+
+The weight of a parameter depends on quantization; quantization lets you reduce the size of the model
+at the cost of a trade-off in performance. Unless it is QAT (Quantization Aware Training), that is, unless a specific training
+was done with quantized weights.
+
+| Quantization | Weight per parameter |
+|----------------|--------------------|
+| FP32           | 4 bytes            |
+| BF16           | 2 bytes            |
+| INT8 / FP8     | 1 byte             |
+| Q4             | 4 bits             |
+| Qn             | n bits             |
+
+From this you can work out how much a model weighs on disk, and how much space it will take up in VRAM/RAM without counting the context window.
+
+The weight also affects the speed of the model.
+Here, however, the architecture of the model comes into play: the main architecture in use is Mixture of Experts.
+
+### Mixture of Experts (MoE)
+
+In an MoE architecture not all the weights of the model are activated; instead the model is split into "experts" and only some of
+them are activated, with the activated experts varying based on the input data. The logic is that if you ask a question about
+mathematics the mathematics expert is activated; if you ask a question about computer science the computer science expert is activated.
+
+Usually n routed experts are activated (depending on the input) and one shared expert (which is always activated).
+To find out its weight you just look at the active parameters and the total parameters, usually both reported in the name:
+for example qwen4-35B-3B has 35 billion total parameters and 3 billion active ones (excluding the ngrams, a peculiarity of qwen
+and a few others).
+
+Although the technique is useful, it exposes a flaw: all the weights must stay in memory.
+This leads to a trade-off where you choose to sacrifice memory instead of computation. A dense model usually manages
+to achieve better performance per total parameter.
+*Especially with small local models, you are usually limited by RAM when launching a model.*
+
+## Evaluating a model
+
+To evaluate a model you have to refer to a benchmark: it is the only way to evaluate it without having it at hand.
+It must be said that benchmarks often suffer from contamination: if they are public, models can know them and do specific
+training on them. To mitigate this problem many benchmarks have a private portion of their data.
+So you should take the results with a pinch of salt, and look for a robust and broad benchmark suite.
+
+These days [Artificial Analysis](https://artificialanalysis.ai/) has practically established itself as the go-to benchmark suite.
+So I will base this on it.
+
+### Reasoning tokens and tokens used for tools
+
+Before looking at the benchmarks, however, one consideration: the result of a benchmark depends on the model but also on how much it
+"reasons" to solve the problems of the benchmark.
+To measure how much a model reasons you look at the tokens produced by a model's reasoning.
+Another measure is how many tool calls it makes: in practice, how many files it reads and modifies and how many commands it runs.
+Here too these operations are performed through tokens.
+
+So you have the answer tokens and the thinking tokens.
+
+### Time per task
+The time per task is therefore a function of the thinking tokens, the tokens for the tools, the response time of the tools and the speed
+of token generation. The token generation speed is a function of the model's weight.
+
+$$
+Tps = F(activeParam) \\
+Ttask = TPS * (TokenThink + TokenTool*ToolCalls + TokenAnswer) + ToolCalls*ToolLatency
+$$
+
+### Cost per task
+The cost per task is always a function of the tokens used and the price per token.
+The price per token is expressed in dollars per million tokens, which usually differs between input tokens and output tokens.
+**Output tokens usually cost more than input tokens.**
+There is also a caching mechanism that lets you pay less for reused tokens, and many tools take advantage of it.
+
+$$
+Cost = \\ CostInput*TokenInput + CostOutput*(TokenThink + TokenTool*ToolCalls + TokenAnswer)
+$$
+
+### Evaluating with the AA benchmarks
+
+The Artificial Analysis benchmark currently offers the intelligence index, which is made up of the following 9 benchmarks
+(Artificial Analysis Intelligence Index Benchmark v5.0.2).
+
+| Benchmark     | What it evaluates | Private data % |
+|---------------|-------------|---------|
+| AA briefcase 1.1 | office work such as presentations, memos, spreadsheets | 100% |
+| Automation Bench AA | Finance, HR, Marketing, Operations, Sales support | 100% |
+| Terminal Bench 4.1 | Command-line tasks (software development, ML, security, sysadmin, hardware) | 0% |
+| FrontierCode-AA 2.0 | Programming: assessing whether the changes would be valid enough to be accepted by a maintainer | 100% |
+| AA-Omniscience v1.1 | Factual accuracy and propensity for hallucinations in finance, law, medicine, science, economics | 90% |
+| GDP.pdf | Analysis of long professional PDF documents | 0% |
+| HLE-Diamond | A cleaned-up version taken from Humanity's Last Exam | terms must be accepted |
+| CritPt v2 (Hard Subset) | Novel problems in theoretical and computational physics at the level of academic research | 100% |
+| Terminal-Bench-Science 0.1 | Real scientific workflows (biology, physics, earth sciences, mathematics and engineering) run from the terminal | 0% |
+
+## Conclusion
+
+I have given an overview of how you can evaluate an LLM in terms of its characteristics; now all the tools are there
+to understand which LLM is suitable for your purposes.

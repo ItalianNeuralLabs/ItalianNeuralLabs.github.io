@@ -1,5 +1,8 @@
 ---
 import { render } from 'astro:content';
+// KaTeX stylesheet (fonts included): only post pages render math, so only
+// they pay for it. Rendering itself happens at build time, no client JS.
+import 'katex/dist/katex.min.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TableOfContents from '../svelte/TableOfContents.svelte';
 import {
@@ -33,6 +36,7 @@ const hasTranslation = otherIndex.has(slug);
   title={`${post.data.title} — ${t.siteTitle}`}
   description={post.data.description}
   path={`/blog/${slug}/`}
+  wide
 >
   <article>
     <header>
@@ -90,7 +94,7 @@ const hasTranslation = otherIndex.has(slug);
     </div>
 
     <div class="relative mt-8 gap-10 lg:flex">
-      <div class="prose max-w-none flex-1 dark:prose-invert">
+      <div class="prose max-w-none min-w-0 flex-1 dark:prose-invert">
         <Content />
       </div>
       <aside class="sticky top-8 hidden h-fit w-56 shrink-0 lg:block">
