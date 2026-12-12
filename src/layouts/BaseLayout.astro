@@ -13,9 +13,12 @@ interface Props {
   path: string;
   /** Set to false for pages with no counterpart in the other language (e.g. 404). */
   alternate?: boolean;
+  /** Wider content column (`max-w-6xl` instead of `max-w-3xl`), for post pages.
+   *  Propagated to Header/Footer so their edges stay aligned with `<main>`. */
+  wide?: boolean;
 }
 
-const { lang, title, description, path, alternate = true } = Astro.props;
+const { lang, title, description, path, alternate = true, wide = false } = Astro.props;
 const t = ui(lang);
 const canonical = new URL(localizedPath(lang, path), Astro.site);
 const alternates: { lang: Lang | 'x-default'; href: string }[] = [
@@ -67,10 +70,10 @@ const metaDescription = description ?? t.tagline;
     </script>
   </head>
   <body class="flex min-h-screen flex-col">
-    <Header lang={lang} path={path} alternate={alternate} />
-    <main class="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+    <Header lang={lang} path={path} alternate={alternate} wide={wide} />
+    <main class={`mx-auto w-full ${wide ? 'max-w-6xl' : 'max-w-3xl'} flex-1 px-4 py-10`}>
       <slot />
     </main>
-    <Footer lang={lang} />
+    <Footer lang={lang} wide={wide} />
   </body>
 </html>

@@ -30,6 +30,7 @@ CI (`.github/workflows/`) uses Bun for packages + Node 24 as the Astro runtime.
 - UI strings: `src/lib/i18n.ts` (`UI.it` / `UI.en`). Path helpers: `src/lib/blog.ts` (`localizedPath`, `postPath`) — never hand-build `/en/` prefixes.
 - Posts: `src/content/blog/{it,en}/<slug>.mdx`. **Same slug in both folders = translation pair** (drives the language switcher link and hreflang). Renaming one side breaks pairing.
 - `BaseLayout`/`Header` emit hreflang alternates and a same-path language switcher — pass `alternate={false}` for pages without a counterpart (e.g. 404), so no hreflang is emitted and the switcher falls back to the other locale's home.
+- Post pages pass `wide` to `BaseLayout` (propagated to `Header`/`Footer`): content column `max-w-6xl` (1152px) instead of the default `max-w-3xl` (768px), giving the prose + sticky TOC more lateral room. All other pages keep `max-w-3xl`.
 
 ## Content rules
 
