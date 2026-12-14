@@ -200,7 +200,7 @@ const playgroundLabels = {
       </a>
     </div>
     <div class="mt-4">
-      {posts.map((post) => <PostCard post={post} lang={lang} />)}
+      {posts.map((post, i) => <PostCard post={post} lang={lang} featured={i === 0} />)}
     </div>
   </section>
 </BaseLayout>

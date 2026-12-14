@@ -78,6 +78,19 @@ const metaDescription = description ?? t.tagline;
     </main>
     <Footer lang={lang} />
     <script>
+      // "New"/"Updated" badges: shown only while the date is within data-days of today.
+      // "Updated" is suppressed while the post itself is still "New".
+      const DAY = 864e5;
+      const age = (iso: string) => (Date.now() - Date.parse(iso)) / DAY;
+      document.querySelectorAll<HTMLElement>('[data-fresh]').forEach((el) => {
+        const max = Number(el.dataset.days);
+        const a = age(el.dataset.date ?? '');
+        let show = a >= 0 && a < max;
+        if (show && el.dataset.kind === 'updated') show = age(el.dataset.pub ?? '') >= max;
+        el.hidden = !show;
+      });
+    </script>
+    <script>
       // Scroll reveal: fade/slide elements marked with [data-reveal] into view.
       const targets = document.querySelectorAll<HTMLElement>('[data-reveal]');
       if (!('IntersectionObserver' in window)) {

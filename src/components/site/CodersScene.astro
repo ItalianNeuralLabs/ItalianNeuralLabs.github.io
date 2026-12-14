@@ -1,0 +1,463 @@
+---
+// Decorative animated scene: two developers work side by side while a neural
+// network takes shape on the display above them. Pure SVG + CSS (no client JS).
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+
+// Network layout inside the display (absolute SVG coordinates).
+const layers = [3, 5, 5, 3];
+const xs = [165, 255, 345, 435];
+const centerY = 58;
+const spacing = (n: number) => (n === 3 ? 22 : 15);
+const layerColor = ['#67e8f9', '#818cf8', '#818cf8', '#e879f9'];
+const layerHalo = ['halo-c', 'halo-i', 'halo-i', 'halo-f'];
+const STEP = 0.7; // seconds between layers
+
+const nodes = layers.map((n, l) =>
+  Array.from({ length: n }, (_, i) => ({
+    x: xs[l],
+    y: centerY + (i - (n - 1) / 2) * spacing(n),
+    delay: l * STEP + i * 0.05,
+  })),
+);
+
+const edges = nodes.slice(0, -1).flatMap((from, l) =>
+  from.flatMap((a, i) =>
+    nodes[l + 1].map((b, j) => ({
+      x1: a.x,
+      y1: a.y,
+      x2: b.x,
+      y2: b.y,
+      delay: l * STEP + 0.35 + (i + j) * 0.03,
+    })),
+  ),
+);
+
+// Curls of the second developer: [x, y, radius, tone].
+const curlsBack: [number, number, number, number][] = [
+  [-19, 134, 7, 1],
+  [-16, 124, 8, 0],
+  [-8, 117, 9, 2],
+  [3, 115, 9, 1],
+  [13, 118, 9, 0],
+  [20, 127, 8, 2],
+  [21, 138, 6, 1],
+  [-21, 142, 5, 2],
+];
+const curlsFront: [number, number, number, number][] = [
+  [-11, 127, 6, 0],
+  [-2, 124, 6.5, 2],
+  [8, 125, 6, 1],
+  [15, 131, 5, 0],
+];
+const curlTone = ['#6b4226', '#7d4f2c', '#573520'];
+
+const people = [
+  {
+    id: 'a',
+    x: 215,
+    dir: 1,
+    skin: '#e8bd9b',
+    skinShade: '#d6a683',
+    top: '#27324a',
+    sleeve: '#202a40',
+    rim: '#67e8f9',
+    logo: '#67e8f9',
+  },
+  {
+    id: 'b',
+    x: 385,
+    dir: -1,
+    skin: '#d9a47f',
+    skinShade: '#c4906b',
+    top: '#46575a',
+    sleeve: '#3a494c',
+    rim: '#e879f9',
+    logo: '#e879f9',
+  },
+] as const;
+---
+
+<div
+  class="coders relative isolate overflow-hidden rounded-3xl border border-neutral-200 bg-white/60 dark:border-white/10 dark:bg-white/[0.03]"
+  data-reveal
+>
+  <div class="bg-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div
+    class="animate-drift pointer-events-none absolute -left-10 top-0 -z-10 size-48 rounded-full bg-cyan-500/15 blur-3xl"
+    aria-hidden="true"
+  >
+  </div>
+  <div
+    class="animate-drift pointer-events-none absolute -right-10 bottom-0 -z-10 size-48 rounded-full bg-fuchsia-500/15 blur-3xl [animation-delay:-9s]"
+    aria-hidden="true"
+  >
+  </div>
+
+  <svg viewBox="0 0 600 300" class="mx-auto block h-auto w-full max-w-2xl" role="img" aria-label={label}>
+    <defs>
+      <radialGradient id="halo-c">
+        <stop offset="0" stop-color="#67e8f9" stop-opacity="0.75"></stop>
+        <stop offset="1" stop-color="#67e8f9" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="halo-i">
+        <stop offset="0" stop-color="#a5b4fc" stop-opacity="0.75"></stop>
+        <stop offset="1" stop-color="#a5b4fc" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="halo-f">
+        <stop offset="0" stop-color="#f0abfc" stop-opacity="0.75"></stop>
+        <stop offset="1" stop-color="#f0abfc" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id="panel-line" x1="0" x2="1">
+        <stop offset="0" stop-color="#22d3ee" stop-opacity="0"></stop>
+        <stop offset="0.5" stop-color="#818cf8" stop-opacity="0.9"></stop>
+        <stop offset="1" stop-color="#e879f9" stop-opacity="0"></stop>
+      </linearGradient>
+      <linearGradient id="floor-line" x1="0" x2="1">
+        <stop offset="0" stop-color="#22d3ee" stop-opacity="0"></stop>
+        <stop offset="0.5" stop-color="#818cf8" stop-opacity="0.7"></stop>
+        <stop offset="1" stop-color="#e879f9" stop-opacity="0"></stop>
+      </linearGradient>
+    </defs>
+
+    <!-- Display -->
+    <rect
+      x="110"
+      y="8"
+      width="380"
+      height="96"
+      rx="10"
+      fill="#0a0c1a"
+      fill-opacity="0.88"
+      stroke="#818cf8"
+      stroke-opacity="0.3"
+    ></rect>
+    <rect x="150" y="8" width="300" height="1.5" fill="url(#panel-line)"></rect>
+    <text
+      x="124"
+      y="23"
+      font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+      font-size="8"
+      fill="#64748b">neural_net.py</text
+    >
+    <g>
+      <circle class="live" cx="430" cy="20.5" r="2.4" fill="#34d399"></circle>
+      <text
+        x="476"
+        y="23"
+        text-anchor="end"
+        font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+        font-size="8"
+        fill="#64748b">training</text
+      >
+    </g>
+
+    <!-- Connections -->
+    <g stroke="#818cf8" stroke-width="0.9" stroke-linecap="round">
+      {
+        edges.map((e) => (
+          <line
+            class="edge"
+            x1={e.x1}
+            y1={e.y1}
+            x2={e.x2}
+            y2={e.y2}
+            pathLength="1"
+            style={`animation-delay: ${e.delay.toFixed(2)}s`}
+          />
+        ))
+      }
+    </g>
+
+    <!-- Neurons -->
+    {
+      nodes.map((layer, l) =>
+        layer.map((n) => (
+          <g>
+            <circle
+              class="halo"
+              cx={n.x}
+              cy={n.y}
+              r="11"
+              fill={`url(#${layerHalo[l]})`}
+              style={`animation-delay: ${n.delay.toFixed(2)}s`}
+            />
+            <circle
+              class="node"
+              cx={n.x}
+              cy={n.y}
+              r="4.4"
+              fill="#0a0c1a"
+              stroke={layerColor[l]}
+              stroke-width="1.4"
+              style={`animation-delay: ${n.delay.toFixed(2)}s`}
+            />
+          </g>
+        )),
+      )
+    }
+
+    <!-- Desk -->
+    <rect x="70" y="235" width="460" height="9" rx="3" class="fill-neutral-300 dark:fill-neutral-700"></rect>
+    <rect x="70" y="235" width="460" height="1.5" class="fill-white/60 dark:fill-white/15"></rect>
+    <rect x="86" y="244" width="428" height="6" rx="2" class="fill-neutral-400/40 dark:fill-white/[0.07]"></rect>
+    <line x1="100" y1="250" x2="100" y2="284" class="stroke-neutral-400/60 dark:stroke-white/15" stroke-width="4" stroke-linecap="round"></line>
+    <line x1="500" y1="250" x2="500" y2="284" class="stroke-neutral-400/60 dark:stroke-white/15" stroke-width="4" stroke-linecap="round"></line>
+    <line x1="30" y1="287" x2="570" y2="287" stroke="url(#floor-line)" stroke-width="1.5"></line>
+
+    <!-- People -->
+    {
+      people.map((p) => (
+        <g transform={`translate(${p.x} 0)`} style={`--dir: ${p.dir}`}>
+          <!-- Arms (sleeves) tapping gently behind the laptop -->
+          <g class="arm" style="animation-delay: -0.1s">
+            <rect x="-55" y="200" width="12" height="36" rx="6" fill={p.sleeve} transform="rotate(-12 -49 202)" />
+          </g>
+          <g class="arm" style="animation-delay: -0.3s">
+            <rect x="43" y="200" width="12" height="36" rx="6" fill={p.sleeve} transform="rotate(12 49 202)" />
+          </g>
+
+          <!-- Torso -->
+          <g class="breath">
+            <path
+              d="M-52 236 L-52 207 Q-52 192 -34 187 L-14 181 L14 181 L34 187 Q52 192 52 207 L52 236 Z"
+              fill={p.top}
+            />
+            <path
+              d="M-52 207 Q-52 192 -34 187 L-14 181 L14 181 L34 187 Q52 192 52 207"
+              fill="none"
+              stroke={p.rim}
+              stroke-opacity="0.28"
+              stroke-width="1.2"
+            />
+            <rect x="-7.5" y="164" width="15" height="21" rx="6" fill={p.skinShade} />
+            <path d="M-11 181 L0 193 L11 181 Z" fill={p.skinShade} />
+            <path d="M-14 181 L0 196 L14 181" fill="none" stroke="#0f172a" stroke-opacity="0.25" stroke-width="1.5" />
+          </g>
+
+          <!-- Head -->
+          <g class="head">
+            {p.id === 'b' && (
+              <g>
+                {curlsBack.map(([cx, cy, r, tone]) => (
+                  <circle cx={cx} cy={cy} r={r} fill={curlTone[tone]} />
+                ))}
+              </g>
+            )}
+            <ellipse cx="-19" cy="148" rx="3.2" ry="5" fill={p.skinShade} />
+            <ellipse cx="19" cy="148" rx="3.2" ry="5" fill={p.skinShade} />
+            <ellipse cx="0" cy="145" rx="19" ry="23" fill={p.skin} />
+
+            {p.id === 'a' && (
+              <path
+                d="M-20 141 C-23 120 -12 113 0 113 C13 113 23 120 20 141 C16 131 10 126 0 126 C-10 126 -16 131 -20 141 Z"
+                fill="#1c1a24"
+              />
+            )}
+            {p.id === 'b' && (
+              <g>
+                {curlsFront.map(([cx, cy, r, tone]) => (
+                  <circle cx={cx} cy={cy} r={r} fill={curlTone[tone]} />
+                ))}
+              </g>
+            )}
+
+            <g class="face">
+              <path d="M-13 138 q5 -2 9 0" fill="none" stroke="#1c1a24" stroke-opacity="0.6" stroke-width="1.2" stroke-linecap="round" />
+              <path d="M4 138 q5 -2 9 0" fill="none" stroke="#1c1a24" stroke-opacity="0.6" stroke-width="1.2" stroke-linecap="round" />
+              <circle cx="-8.5" cy="145" r="1.5" fill="#1f1b2e" />
+              <circle cx="8.5" cy="145" r="1.5" fill="#1f1b2e" />
+              <path d="M-4 157 q4 2.4 8 0" fill="none" stroke="#8a4b3a" stroke-opacity="0.75" stroke-width="1.3" stroke-linecap="round" />
+              {p.id === 'a' && (
+                <g fill="#67e8f9" fill-opacity="0.06" stroke="#94a3b8" stroke-width="1.4">
+                  <rect x="-16" y="139" width="13" height="10" rx="3.5" />
+                  <rect x="3" y="139" width="13" height="10" rx="3.5" />
+                  <line x1="-3" y1="143" x2="3" y2="143" />
+                  <line x1="-16" y1="142" x2="-19" y2="142" />
+                  <line x1="16" y1="142" x2="19" y2="142" />
+                </g>
+              )}
+            </g>
+          </g>
+
+          <!-- Laptop (seen from behind) -->
+          <rect x="-44" y="198" width="88" height="37" rx="3" fill="#161b2c" stroke="#3b475e" stroke-width="1" />
+          <rect x="-44" y="198" width="88" height="1.4" rx="1" fill={p.rim} fill-opacity="0.55" />
+          <circle cx="0" cy="217" r="3.4" fill={p.logo} fill-opacity="0.55" />
+          <rect x="-50" y="234" width="100" height="3.5" rx="1.5" fill="#2a3347" />
+        </g>
+      ))
+    }
+
+    <!-- Mug between the two -->
+    <g>
+      <rect x="293" y="222" width="13" height="14" rx="3" fill="#e2e8f0" fill-opacity="0.85"></rect>
+      <path d="M306 225 q5 0 5 4.5 q0 4.5 -5 4.5" fill="none" stroke="#e2e8f0" stroke-opacity="0.85" stroke-width="1.8"></path>
+      <path class="steam" d="M297 218 q-2.5 -3.5 0 -7 M302 218 q-2.5 -3.5 0 -7" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-linecap="round"></path>
+    </g>
+  </svg>
+
+  <!-- Content that continues the scene inside the same panel. -->
+  <slot />
+</div>
+
+<style>
+  /* One 10s loop. The network builds layer by layer, a forward pass sweeps
+     through it twice, then it fades out layer by layer and regenerates. */
+  .coders svg * {
+    --loop: 10s;
+  }
+
+  .edge {
+    stroke-opacity: 0.32;
+    stroke-dasharray: 1;
+    animation: ab-edge var(--loop) infinite backwards;
+  }
+  .node {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ab-node var(--loop) infinite backwards;
+  }
+  .halo {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ab-halo var(--loop) infinite backwards;
+  }
+  .live {
+    animation: ab-live 1.6s ease-in-out infinite;
+  }
+  .arm {
+    animation: ab-tap 0.42s ease-in-out infinite alternate;
+  }
+  .breath {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: ab-breath 4.2s ease-in-out infinite alternate;
+  }
+  .head {
+    animation: ab-nod 5s ease-in-out infinite alternate;
+  }
+  .face {
+    animation: ab-glance var(--loop) ease-in-out infinite;
+  }
+  .steam {
+    animation: ab-steam 3.2s ease-in-out infinite;
+  }
+
+  @keyframes ab-edge {
+    0% {
+      stroke-dashoffset: 1;
+      opacity: 1;
+    }
+    14%,
+    90% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    97%,
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes ab-node {
+    0% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    6% {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+    9%,
+    90% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    97%,
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+  @keyframes ab-halo {
+    0%,
+    44% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    50% {
+      opacity: 0.8;
+      transform: scale(1.1);
+    }
+    58%,
+    68% {
+      opacity: 0;
+      transform: scale(1.3);
+    }
+    74% {
+      opacity: 0.8;
+      transform: scale(1.1);
+    }
+    82%,
+    100% {
+      opacity: 0;
+      transform: scale(1.3);
+    }
+  }
+  @keyframes ab-live {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @keyframes ab-tap {
+    to {
+      transform: translateY(1.8px);
+    }
+  }
+  @keyframes ab-breath {
+    to {
+      transform: scaleY(1.012);
+    }
+  }
+  @keyframes ab-nod {
+    to {
+      transform: translateY(1.2px);
+    }
+  }
+  /* Quick glance toward the colleague, once per loop. */
+  @keyframes ab-glance {
+    0%,
+    36%,
+    52%,
+    100% {
+      transform: translateX(0);
+    }
+    42%,
+    47% {
+      transform: translateX(calc(var(--dir) * 2.6px));
+    }
+  }
+  @keyframes ab-steam {
+    0%,
+    100% {
+      opacity: 0.15;
+      transform: translateY(0);
+    }
+    50% {
+      opacity: 0.5;
+      transform: translateY(-3px);
+    }
+  }
+
+  /* Static, complete network for visitors who prefer reduced motion. */
+  @media (prefers-reduced-motion: reduce) {
+    .coders svg * {
+      animation: none !important;
+    }
+  }
+</style>

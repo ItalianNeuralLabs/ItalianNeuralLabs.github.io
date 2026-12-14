@@ -1,0 +1,57 @@
+---
+// "New" / "Updated" pills. Rendered hidden at build time; a tiny script in
+// BaseLayout reveals them based on the visitor's current date, so they expire
+// on their own even though the site is static (no rebuild needed).
+import { FRESH_DAYS, type Lang } from '../../lib/blog';
+import { ui } from '../../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  pubDate: Date;
+  updatedDate?: Date;
+  class?: string;
+}
+
+const { lang, pubDate, updatedDate, class: className = '' } = Astro.props;
+const t = ui(lang);
+const base =
+  'items-center gap-1.5 rounded-full px-2 py-0.5 align-middle font-mono text-[10px] font-semibold uppercase tracking-wider';
+---
+
+<span
+  hidden
+  data-fresh
+  data-kind="new"
+  data-date={pubDate.toISOString()}
+  data-days={FRESH_DAYS}
+  class:list={[
+    base,
+    'inline-flex bg-gradient-to-r from-cyan-500 to-fuchsia-500 text-white shadow-[0_0_14px_-3px_rgba(34,211,238,0.8)]',
+    className,
+  ]}
+>
+  <span class="relative flex size-1.5" aria-hidden="true">
+    <span class="animate-ping-soft absolute inline-flex size-full rounded-full bg-white opacity-75"></span>
+    <span class="relative inline-flex size-1.5 rounded-full bg-white"></span>
+  </span>
+  {t.badgeNew}
+</span>
+{
+  updatedDate && (
+    <span
+      hidden
+      data-fresh
+      data-kind="updated"
+      data-date={updatedDate.toISOString()}
+      data-pub={pubDate.toISOString()}
+      data-days={FRESH_DAYS}
+      class:list={[
+        base,
+        'inline-flex border border-indigo-400/50 bg-indigo-500/10 text-indigo-700 dark:text-indigo-200',
+        className,
+      ]}
+    >
+      {t.badgeUpdated}
+    </span>
+  )
+}
