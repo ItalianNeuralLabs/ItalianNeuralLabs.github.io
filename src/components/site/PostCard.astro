@@ -7,50 +7,94 @@ import {
   type Lang,
   type Post,
 } from '../../lib/blog';
+import { ui } from '../../lib/i18n';
+import FreshBadge from './FreshBadge.astro';
 
 interface Props {
   post: Post;
   lang: Lang;
+  /** Highlight as the latest post (gradient border, larger type). */
+  featured?: boolean;
 }
 
-const { post, lang } = Astro.props;
+const { post, lang, featured = false } = Astro.props;
+const t = ui(lang);
 ---
 
-<article
+<div
   data-reveal
-  class="group spotlight relative my-4 rounded-2xl border border-neutral-200 bg-white/60 p-5 transition duration-300 hover:-translate-y-0.5 hover:border-cyan-400/60 hover:shadow-[0_0_32px_-12px_rgba(34,211,238,0.55)] dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-cyan-300/50"
+  class:list={[
+    'my-4',
+    featured &&
+      'animate-gradient rounded-2xl bg-[linear-gradient(90deg,#22d3ee,#818cf8,#e879f9,#22d3ee)] bg-[length:200%_auto] p-px shadow-[0_0_40px_-18px_rgba(34,211,238,0.6)]',
+  ]}
 >
-  <p class="relative text-sm text-neutral-500 dark:text-neutral-400">
-    <time datetime={post.data.pubDate.toISOString()}>
-      {formatDate(lang, post.data.pubDate)}
-    </time>
+  <article
+    class:list={[
+      'group spotlight relative rounded-2xl transition duration-300',
+      featured
+        ? 'bg-white p-6 sm:p-7 dark:bg-ink-900'
+        : 'border border-neutral-200 bg-white/60 p-5 hover:-translate-y-0.5 hover:border-cyan-400/60 hover:shadow-[0_0_32px_-12px_rgba(34,211,238,0.55)] dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-cyan-300/50',
+    ]}
+  >
     {
-      post.data.tags.length > 0 && (
-        <span>
-          {' · '}
-          {post.data.tags.map((tag) => (
-            <a
-              href={localizedPath(lang, `/tags/${tag}/`)}
-              class="relative z-10 mr-1 font-mono text-cyan-700 hover:underline dark:text-cyan-300"
-            >
-              #{tag}
-            </a>
-          ))}
-        </span>
+      featured && (
+        <p class="relative mb-3 flex items-center gap-2 font-mono text-xs text-cyan-700 dark:text-cyan-300">
+          <span>{'//'}</span>
+          <span>{t.featuredLabel}</span>
+          <FreshBadge lang={lang} pubDate={post.data.pubDate} updatedDate={post.data.updatedDate} />
+        </p>
       )
     }
-  </p>
-  <h3 class="relative mt-1 text-xl font-semibold tracking-tight">
-    <a
-      href={postPath(lang, postSlug(post))}
-      class="after:absolute after:inset-0 after:content-['']"
+    <p class="relative flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-500 dark:text-neutral-400">
+      <time datetime={post.data.pubDate.toISOString()}>
+        {formatDate(lang, post.data.pubDate)}
+      </time>
+      {
+        !featured && (
+          <FreshBadge lang={lang} pubDate={post.data.pubDate} updatedDate={post.data.updatedDate} />
+        )
+      }
+      {
+        post.data.tags.length > 0 && (
+          <span>
+            {'· '}
+            {post.data.tags.map((tag) => (
+              <a
+                href={localizedPath(lang, `/tags/${tag}/`)}
+                class="relative z-10 mr-1 font-mono text-cyan-700 hover:underline dark:text-cyan-300"
+              >
+                #{tag}
+              </a>
+            ))}
+          </span>
+        )
+      }
+    </p>
+    <h3
+      class:list={[
+        'relative mt-1 font-semibold tracking-tight',
+        featured ? 'text-2xl sm:text-3xl' : 'text-xl',
+      ]}
     >
-      {post.data.title}
-    </a>
-    <span
-      class="ml-1 inline-block text-cyan-600 opacity-0 transition duration-300 group-hover:translate-x-1 group-hover:opacity-100 dark:text-cyan-300"
-      aria-hidden="true">→</span
+      <a
+        href={postPath(lang, postSlug(post))}
+        class="after:absolute after:inset-0 after:content-['']"
+      >
+        {post.data.title}
+      </a>
+      <span
+        class="ml-1 inline-block text-cyan-600 opacity-0 transition duration-300 group-hover:translate-x-1 group-hover:opacity-100 dark:text-cyan-300"
+        aria-hidden="true">→</span
+      >
+    </h3>
+    <p
+      class:list={[
+        'relative mt-2 text-neutral-600 dark:text-neutral-300',
+        featured && 'text-lg',
+      ]}
     >
-  </h3>
-  <p class="relative mt-2 text-neutral-600 dark:text-neutral-300">{post.data.description}</p>
-</article>
+      {post.data.description}
+    </p>
+  </article>
+</div>

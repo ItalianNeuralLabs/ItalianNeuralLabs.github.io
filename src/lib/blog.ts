@@ -47,6 +47,9 @@ export async function getPostIndex(lang: Lang): Promise<Map<string, Post>> {
   return new Map(posts.map((p) => [postSlug(p), p]));
 }
 
+/** Posts published (or updated) within this many days get a "New"/"Updated" badge. */
+export const FRESH_DAYS = 14;
+
 export function formatDate(lang: Lang, date: Date): string {
   return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', {
     dateStyle: 'medium',

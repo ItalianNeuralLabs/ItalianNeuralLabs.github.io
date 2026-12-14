@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../site/PageHeader.astro';
 import { collectTags, getPosts, localizedPath, type Lang } from '../../lib/blog';
 import { ui } from '../../lib/i18n';
 
@@ -9,20 +10,28 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = ui(lang);
-const tags = collectTags(await getPosts(lang));
+const posts = await getPosts(lang);
+const tags = collectTags(posts);
+const counts = new Map(
+  tags.map((tag) => [tag, posts.filter((post) => post.data.tags.includes(tag)).length]),
+);
 ---
 
 <BaseLayout lang={lang} title={`${t.tags} — ${t.siteTitle}`} path="/tags/">
-  <h1 class="text-3xl font-bold tracking-tight">{t.tags}</h1>
+  <PageHeader kicker={`${t.nav.tags.toLowerCase()} · ${tags.length}`} title={t.tags} />
+
   <ul class="mt-8 flex flex-wrap gap-3">
     {
-      tags.map((tag) => (
-        <li>
+      tags.map((tag, i) => (
+        <li data-reveal style={`--reveal-delay: ${Math.min(i, 12) * 50}ms`}>
           <a
             href={localizedPath(lang, `/tags/${tag}/`)}
-            class="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+            class="group inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 font-mono text-sm text-cyan-700 transition duration-300 hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-[0_0_24px_-6px_rgba(34,211,238,0.7)] dark:text-cyan-200"
           >
             #{tag}
+            <span class="rounded-full bg-cyan-500/15 px-1.5 py-0.5 text-[10px] tabular-nums text-cyan-700/80 transition group-hover:bg-cyan-500/25 dark:text-cyan-200/80">
+              {counts.get(tag)}
+            </span>
           </a>
         </li>
       ))

@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../site/PageHeader.astro';
 import PostCard from '../site/PostCard.astro';
-import type { Lang, Post } from '../../lib/blog';
+import { localizedPath, type Lang, type Post } from '../../lib/blog';
+import { ui } from '../../lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -10,11 +12,20 @@ interface Props {
 }
 
 const { lang, tag, posts } = Astro.props;
+const t = ui(lang);
 ---
 
 <BaseLayout lang={lang} title={`#${tag}`} path={`/tags/${tag}/`}>
-  <h1 class="text-3xl font-bold tracking-tight">#{tag}</h1>
-  <div class="mt-4">
+  <PageHeader
+    kicker={`${t.nav.tags.toLowerCase()} · ${posts.length} ${posts.length === 1 ? t.postsLabel[0] : t.postsLabel[1]}`}
+    title={`#${tag}`}
+  />
+  <div class="mt-6">
     {posts.map((post) => <PostCard post={post} lang={lang} />)}
   </div>
+  <p class="mt-8" data-reveal>
+    <a href={localizedPath(lang, '/tags/')} class="nav-link text-sm font-medium">
+      ← {t.tags}
+    </a>
+  </p>
 </BaseLayout>

@@ -1,0 +1,43 @@
+---
+// Shared page intro: grid + drifting glows, mono kicker badge, gradient title.
+interface Props {
+  kicker: string;
+  title: string;
+  subtitle?: string;
+}
+
+const { kicker, title, subtitle } = Astro.props;
+---
+
+<header class="relative isolate pb-2 pt-4">
+  <div class="bg-grid absolute inset-x-0 -top-10 -z-10 h-64" aria-hidden="true"></div>
+  <div
+    class="animate-drift pointer-events-none absolute -left-10 -top-6 -z-10 size-56 rounded-full bg-cyan-500/20 blur-3xl"
+    aria-hidden="true"
+  >
+  </div>
+  <div
+    class="animate-drift pointer-events-none absolute -right-10 top-4 -z-10 size-56 rounded-full bg-fuchsia-500/15 blur-3xl [animation-delay:-9s]"
+    aria-hidden="true"
+  >
+  </div>
+
+  <p
+    class="animate-rise inline-flex w-fit items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-700 dark:text-cyan-200"
+  >
+    <span class="text-cyan-600 dark:text-cyan-300">//</span>
+    {kicker}
+  </p>
+  <h1
+    class="animate-rise mt-4 text-4xl font-bold tracking-tight [animation-delay:100ms] sm:text-5xl"
+  >
+    <span class="text-gradient">{title}</span>
+  </h1>
+  {
+    subtitle && (
+      <p class="animate-rise mt-3 max-w-xl text-lg text-neutral-600 [animation-delay:200ms] dark:text-neutral-300">
+        {subtitle}
+      </p>
+    )
+  }
+</header>

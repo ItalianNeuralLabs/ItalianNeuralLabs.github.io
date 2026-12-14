@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import type { Lang } from '../../lib/blog';
+import CodersScene from '../site/CodersScene.astro';
+import { localizedPath, type Lang } from '../../lib/blog';
 import { ui } from '../../lib/i18n';
 
 interface Props {
@@ -9,11 +10,130 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = ui(lang);
+const [lead, ...rest] = t.aboutBody;
+
+// Same palette as the network layers in the scene above.
+const nodeColors = ['#67e8f9', '#818cf8', '#f0abfc'];
 ---
 
 <BaseLayout lang={lang} title={`${t.aboutTitle} — ${t.siteTitle}`} path="/about/">
-  <h1 class="text-3xl font-bold tracking-tight">{t.aboutTitle}</h1>
-  <div class="prose mt-6 max-w-none dark:prose-invert">
-    {t.aboutBody.map((paragraph) => <p>{paragraph}</p>)}
+  <header class="relative isolate pb-2 pt-4">
+    <div class="bg-grid absolute inset-x-0 -top-10 -z-10 h-64" aria-hidden="true"></div>
+    <div
+      class="animate-drift pointer-events-none absolute -left-10 -top-6 -z-10 size-56 rounded-full bg-cyan-500/20 blur-3xl"
+      aria-hidden="true"
+    >
+    </div>
+    <div
+      class="animate-drift pointer-events-none absolute -right-10 top-4 -z-10 size-56 rounded-full bg-fuchsia-500/15 blur-3xl [animation-delay:-9s]"
+      aria-hidden="true"
+    >
+    </div>
+
+    <p
+      class="animate-rise inline-flex w-fit items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-700 dark:text-cyan-200"
+    >
+      <span class="text-cyan-600 dark:text-cyan-300">//</span>
+      {t.aboutKicker}
+    </p>
+    <h1
+      class="animate-rise mt-4 text-4xl font-bold tracking-tight [animation-delay:100ms] sm:text-5xl"
+    >
+      <span class="text-gradient">{t.aboutTitle}</span>
+    </h1>
+  </header>
+
+  <!-- One continuous panel: the scene flows into the text, which flows into the pillars. -->
+  <div class="mt-8">
+    <CodersScene label={t.aboutSceneLabel}>
+      <div
+        class="h-px bg-gradient-to-r from-transparent via-indigo-400/50 to-transparent"
+        aria-hidden="true"
+      >
+      </div>
+
+      <div class="px-6 pb-8 pt-8 sm:px-10 sm:pb-10">
+        <p
+          data-reveal
+          class="max-w-2xl text-xl font-medium leading-snug tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100"
+        >
+          {lead}
+        </p>
+        {
+          rest.map((paragraph, i) => (
+            <p
+              data-reveal
+              style={`--reveal-delay: ${(i + 1) * 120}ms`}
+              class="mt-4 max-w-2xl text-lg leading-relaxed text-neutral-600 dark:text-neutral-300"
+            >
+              {paragraph}
+            </p>
+          ))
+        }
+
+        <!-- Pillars as connected nodes, echoing the network above. -->
+        <ol class="pillars relative mt-10 grid gap-8 sm:grid-cols-3 sm:gap-6" data-reveal>
+          <span
+            class="line absolute left-[5px] top-2 bottom-2 w-px bg-gradient-to-b from-cyan-300 via-indigo-400 to-fuchsia-400 opacity-60 sm:hidden"
+            aria-hidden="true"></span>
+          <span
+            class="line-h absolute left-[5px] right-[5px] top-[5px] hidden h-px bg-gradient-to-r from-cyan-300 via-indigo-400 to-fuchsia-400 opacity-60 sm:block"
+            aria-hidden="true"></span>
+          {
+            t.aboutPillars.map((item, i) => (
+              <li class="relative pl-7 sm:pl-0 sm:pt-8">
+                <span
+                  class="absolute left-0 top-1.5 flex size-[11px] sm:top-0"
+                  aria-hidden="true"
+                >
+                  <span
+                    class="animate-ping-soft absolute inline-flex size-full rounded-full opacity-60"
+                    style={`background:${nodeColors[i]};animation-delay:${i * 0.7}s`}
+                  />
+                  <span
+                    class="relative inline-flex size-full rounded-full border-2 bg-white dark:bg-ink-950"
+                    style={`border-color:${nodeColors[i]}`}
+                  />
+                </span>
+                <span class="font-mono text-xs text-neutral-500 dark:text-neutral-400">{item.n}</span>
+                <h2 class="mt-1 text-lg font-semibold tracking-tight">{item.title}</h2>
+                <p class="mt-1.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+                  {item.body}
+                </p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </CodersScene>
+  </div>
+
+  <div class="mt-8" data-reveal>
+    <a
+      href={localizedPath(lang, '/blog/')}
+      class="inline-block rounded-xl bg-gradient-to-r from-cyan-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-cyan-500/25 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95"
+    >
+      {t.aboutCta} →
+    </a>
   </div>
 </BaseLayout>
+
+<style>
+  /* The connecting lines draw themselves when the list is revealed. */
+  .line,
+  .line-h {
+    transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+  }
+  .line {
+    transform-origin: top;
+  }
+  .line-h {
+    transform-origin: left;
+  }
+  :global(.js .pillars:not(.is-visible)) .line {
+    transform: scaleY(0);
+  }
+  :global(.js .pillars:not(.is-visible)) .line-h {
+    transform: scaleX(0);
+  }
+</style>

@@ -1,7 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Search from '../svelte/Search.svelte';
-import { formatDate, getPosts, postPath, postSlug, type Lang } from '../../lib/blog';
+import {
+  FRESH_DAYS,
+  formatDate,
+  getPosts,
+  localizedPath,
+  postPath,
+  postSlug,
+  type Lang,
+} from '../../lib/blog';
 import { ui } from '../../lib/i18n';
 
 interface Props {
@@ -12,24 +20,61 @@ const { lang } = Astro.props;
 const t = ui(lang);
 const posts = await getPosts(lang);
 
-const searchPosts = posts.map((post) => ({
+const searchPosts = posts.map((post, i) => ({
+  featured: i === 0,
+  updatedISO: post.data.updatedDate?.toISOString(),
   title: post.data.title,
   description: post.data.description,
   url: postPath(lang, postSlug(post)),
-  tags: post.data.tags,
+  tags: post.data.tags.map((tag) => ({ name: tag, url: localizedPath(lang, `/tags/${tag}/`) })),
   dateLabel: formatDate(lang, post.data.pubDate),
+  dateISO: post.data.pubDate.toISOString(),
 }));
 ---
 
 <BaseLayout lang={lang} title={`${t.allPosts} — ${t.siteTitle}`} path="/blog/">
-  <h1 class="text-3xl font-bold tracking-tight">{t.allPosts}</h1>
-  <div class="mt-8">
+  <header class="relative isolate pb-2 pt-4">
+    <div class="bg-grid absolute inset-x-0 -top-10 -z-10 h-64" aria-hidden="true"></div>
+    <div
+      class="animate-drift pointer-events-none absolute -left-10 -top-6 -z-10 size-56 rounded-full bg-cyan-500/20 blur-3xl"
+      aria-hidden="true"
+    >
+    </div>
+    <div
+      class="animate-drift pointer-events-none absolute -right-10 top-4 -z-10 size-56 rounded-full bg-fuchsia-500/15 blur-3xl [animation-delay:-8s]"
+      aria-hidden="true"
+    >
+    </div>
+
+    <p
+      class="animate-rise inline-flex w-fit items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-700 dark:text-cyan-200"
+    >
+      <span class="text-cyan-600 dark:text-cyan-300">//</span>
+      {t.nav.blog.toLowerCase()}
+      <span class="text-neutral-400">·</span>
+      {`${posts.length} ${posts.length === 1 ? t.postsLabel[0] : t.postsLabel[1]}`}
+    </p>
+    <h1
+      class="animate-rise mt-4 text-4xl font-bold tracking-tight [animation-delay:100ms] sm:text-5xl"
+    >
+      <span class="text-gradient">{t.allPosts}</span>
+    </h1>
+    <p
+      class="animate-rise mt-3 max-w-xl text-lg text-neutral-600 [animation-delay:200ms] dark:text-neutral-300"
+    >
+      {t.blogSubtitle}
+    </p>
+  </header>
+
+  <div class="animate-rise mt-8 [animation-delay:300ms]">
     {/* Interactive island: filtering happens entirely on the client. */}
     <Search
       client:visible
       posts={searchPosts}
       placeholder={t.searchPlaceholder}
       emptyText={t.searchEmpty}
+      freshDays={FRESH_DAYS}
+      labels={{ new: t.badgeNew, updated: t.badgeUpdated, featured: t.featuredLabel }}
     />
   </div>
 </BaseLayout>

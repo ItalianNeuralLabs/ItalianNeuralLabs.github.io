@@ -1,10 +1,8 @@
 ---
 import { render } from 'astro:content';
-// KaTeX stylesheet (fonts included): only post pages render math, so only
-// they pay for it. Rendering itself happens at build time, no client JS.
-import 'katex/dist/katex.min.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TableOfContents from '../svelte/TableOfContents.svelte';
+import FreshBadge from '../site/FreshBadge.astro';
 import {
   formatDate,
   getPostIndex,
@@ -29,6 +27,10 @@ const { Content, headings } = await render(post);
 const otherLang: Lang = lang === 'it' ? 'en' : 'it';
 const otherIndex = await getPostIndex(otherLang);
 const hasTranslation = otherIndex.has(slug);
+
+// Rough reading time at ~200 words per minute.
+const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 200));
 ---
 
 <BaseLayout
@@ -36,12 +38,44 @@ const hasTranslation = otherIndex.has(slug);
   title={`${post.data.title} — ${t.siteTitle}`}
   description={post.data.description}
   path={`/blog/${slug}/`}
-  postWide
 >
+  <div class="read-progress" aria-hidden="true" data-progress></div>
   <article>
-    <header>
-      <h1 class="text-4xl font-bold tracking-tight">{post.data.title}</h1>
-      <p class="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+    <header class="relative isolate pb-6 pt-2">
+      <div class="bg-grid absolute inset-x-0 -top-10 -z-10 h-72" aria-hidden="true"></div>
+      <div
+        class="animate-drift pointer-events-none absolute -left-10 -top-6 -z-10 size-64 rounded-full bg-cyan-500/20 blur-3xl"
+        aria-hidden="true"
+      >
+      </div>
+      <div
+        class="animate-drift pointer-events-none absolute right-0 top-6 -z-10 size-64 rounded-full bg-fuchsia-500/15 blur-3xl [animation-delay:-8s]"
+        aria-hidden="true"
+      >
+      </div>
+
+      <div class="animate-rise flex flex-wrap items-center gap-2">
+        <p
+          class="inline-flex w-fit items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-700 dark:text-cyan-200"
+        >
+          <span class="text-cyan-600 dark:text-cyan-300">//</span>
+          {`${minutes} ${t.minRead}`}
+        </p>
+        <FreshBadge lang={lang} pubDate={post.data.pubDate} updatedDate={post.data.updatedDate} />
+      </div>
+      <h1
+        class="animate-rise mt-4 text-4xl font-bold tracking-tight [animation-delay:100ms] sm:text-5xl"
+      >
+        <span class="text-gradient">{post.data.title}</span>
+      </h1>
+      <p
+        class="animate-rise mt-4 max-w-2xl text-lg text-neutral-600 [animation-delay:200ms] dark:text-neutral-300"
+      >
+        {post.data.description}
+      </p>
+      <p
+        class="animate-rise mt-4 text-sm text-neutral-500 [animation-delay:300ms] dark:text-neutral-400"
+      >
         {t.publishedOn}{' '}
         <time datetime={post.data.pubDate.toISOString()}>
           {formatDate(lang, post.data.pubDate)}
@@ -62,11 +96,11 @@ const hasTranslation = otherIndex.has(slug);
       </p>
       {
         post.data.tags.length > 0 && (
-          <p class="mt-2 flex flex-wrap gap-x-3 text-sm">
+          <p class="animate-rise mt-4 flex flex-wrap gap-2 text-sm [animation-delay:400ms]">
             {post.data.tags.map((tag) => (
               <a
                 href={localizedPath(lang, `/tags/${tag}/`)}
-                class="text-neutral-600 hover:underline dark:text-neutral-300"
+                class="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-700 transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-[0_0_16px_-4px_rgba(34,211,238,0.7)] dark:text-cyan-200"
               >
                 #{tag}
               </a>
@@ -94,12 +128,68 @@ const hasTranslation = otherIndex.has(slug);
     </div>
 
     <div class="relative mt-8 gap-10 lg:flex">
-      <div class="prose max-w-none min-w-0 flex-1 dark:prose-invert">
+<<<<<<< Updated upstream
+      <div class="prose max-w-none flex-1 dark:prose-invert">
+=======
+      <div class="prose article-prose max-w-none min-w-0 flex-1 dark:prose-invert" data-article>
+>>>>>>> Stashed changes
         <Content />
       </div>
-      <aside class="sticky top-8 hidden h-fit w-56 shrink-0 lg:block">
-        <TableOfContents headings={headings} title={t.onThisPage} />
+      <aside
+        class="sticky top-24 hidden h-fit max-h-[calc(100vh-7rem)] w-56 shrink-0 overflow-y-auto rounded-2xl border border-neutral-200 bg-white/60 p-4 lg:block dark:border-white/10 dark:bg-white/[0.03]"
+      >
+        <TableOfContents client:load headings={headings} title={t.onThisPage} />
       </aside>
     </div>
   </article>
 </BaseLayout>
+
+<script>
+  // Reading progress bar.
+  const bar = document.querySelector<HTMLElement>('[data-progress]');
+  if (bar) {
+    let ticking = false;
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      bar.style.setProperty('--progress', String(p));
+      ticking = false;
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
+        }
+      },
+      { passive: true },
+    );
+    update();
+  }
+
+  // Reveal each block of the article as it scrolls into view.
+  const article = document.querySelector<HTMLElement>('[data-article]');
+  if (article) {
+    const blocks = Array.from(article.children) as HTMLElement[];
+    if (!('IntersectionObserver' in window)) {
+      blocks.forEach((el) => el.classList.add('is-visible'));
+    } else {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.08, rootMargin: '0px 0px -5% 0px' },
+      );
+      blocks.forEach((el) => {
+        el.setAttribute('data-reveal', '');
+        io.observe(el);
+      });
+    }
+  }
+</script>
