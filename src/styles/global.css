@@ -92,8 +92,6 @@
   --aurora-b: rgba(168, 85, 247, 0.16);
 }
 
-<<<<<<< Updated upstream
-=======
 @layer components {
   /* KaTeX display equations can exceed narrow viewports: scroll them
      horizontally instead of overflowing the page. */
@@ -242,7 +240,6 @@
   box-shadow: 0 0 12px rgb(34 211 238 / 0.8);
 }
 
->>>>>>> Stashed changes
 @layer base {
   html {
     scroll-behavior: smooth;
