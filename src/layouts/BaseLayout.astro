@@ -13,11 +13,16 @@ interface Props {
   path: string;
   /** Set to false for pages with no counterpart in the other language (e.g. 404). */
   alternate?: boolean;
-  /** Full-width main area (the page handles its own containers), e.g. the landing page. */
+  /** Full-width main area (the page handles its own containers), e.g. the landing page.
+   *  Mutually exclusive with `postWide`. */
   wide?: boolean;
+  /** Wider content column (`max-w-6xl` instead of `max-w-3xl`), for post pages.
+   *  Propagated to Header/Footer so their edges stay aligned with `<main>`.
+   *  Distinct from `wide` (full-width, no container). Mutually exclusive with `wide`. */
+  postWide?: boolean;
 }
 
-const { lang, title, description, path, alternate = true, wide = false } = Astro.props;
+const { lang, title, description, path, alternate = true, wide = false, postWide = false } = Astro.props;
 const t = ui(lang);
 const canonical = new URL(localizedPath(lang, path), Astro.site);
 const alternates: { lang: Lang | 'x-default'; href: string }[] = [
@@ -72,11 +77,16 @@ const metaDescription = description ?? t.tagline;
     </script>
   </head>
   <body class="flex min-h-screen flex-col">
-    <Header lang={lang} path={path} alternate={alternate} />
-    <main class:list={['w-full flex-1', wide ? '' : 'mx-auto max-w-3xl px-4 py-10']}>
+    <Header lang={lang} path={path} alternate={alternate} postWide={postWide} />
+    <main
+      class:list={[
+        'w-full flex-1',
+        wide ? '' : postWide ? 'mx-auto max-w-6xl px-4 py-10' : 'mx-auto max-w-3xl px-4 py-10',
+      ]}
+    >
       <slot />
     </main>
-    <Footer lang={lang} />
+    <Footer lang={lang} postWide={postWide} />
     <script>
       // "New"/"Updated" badges: shown only while the date is within data-days of today.
       // "Updated" is suppressed while the post itself is still "New".
