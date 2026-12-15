@@ -1,0 +1,187 @@
+---
+title: 'LLM in locale senza data center: quantizzazione, memoria e runtime open-weight'
+pubDate: 2026-12-15
+tags: ['open-source', 'edge-ai', 'infrastruttura', 'llm']
+description: 'Dalla teoria della banda di memoria al calcolo della KV cache fino ai benchmark riproducibili: tutto quello che serve per portare modelli open-weight su hardware locale.'
+---
+
+Nell'[articolo precedente](/blog/valutare-un-llm/) abbiamo esplorato come valutare un LLM al di là delle classifiche pubbliche. Per chi sviluppa, fa ricerca applicata o progetta sistemi in produzione, però, la domanda successiva arriva quasi subito: **possiamo far girare questi modelli su hardware locale o edge, mantenendo il pieno controllo su costi, latenza e privacy dei dati?**
+
+Fino a poco tempo fa, eseguire modelli linguistici realmente utili richiedeva nodi server con decine di migliaia di euro di GPU. Oggi, grazie alla maturità dei pesi *open-weight* (come le famiglie Llama, Qwen, Mistral o Gemma) e alle tecniche avanzate di compressione, è possibile ottenere prestazioni sorprendenti su una singola GPU consumer, su un laptop Apple Silicon o persino su dispositivi edge—a patto di padroneggiare l'architettura dell'inferenza e i suoi reali colli di bottiglia.
+
+---
+
+## 1. Anatomia dell'inferenza: Prefill vs Decode
+
+Per dimensionare correttamente l'hardware locale bisogna distinguere le due fasi in cui opera un modello Transformer autoregressivo:
+
+1. **Prefill (elaborazione del prompt):** il modello legge tutti i token in ingresso in parallelo. Questa fase è **compute-bound** (limitata dalla potenza di calcolo pura, misurata in TFLOPS). Più veloce è la GPU nel calcolo matriciale, minore sarà il **TTFT** (*Time To First Token*), ovvero il tempo di attesa prima che compaia la prima parola della risposta.
+2. **Decode (generazione della risposta):** il modello genera un token alla volta in modo sequenziale. A ogni singolo step, per produrre un solo token, l'hardware deve leggere dall'intera memoria tutti i pesi del modello e lo stato della conversazione. Questa fase è quasi sempre **memory-bandwidth bound** (limitata dalla larghezza di banda della memoria, misurata in GB/s).
+
+> **Perché l'hardware conta più dell'età della GPU:** una scheda grafica con bus di memoria ampio come una RTX 3090 (936 GB/s) o un chip Apple Silicon M3/M4 Max (400–546 GB/s di banda unificata) spesso genera testo molto più velocemente di schede più recenti ma con bus a 128-bit o 192-bit.
+
+---
+
+## 2. Quantizzazione e formato GGUF: cosa succede ai pesi
+
+La **quantizzazione** riduce la precisione numerica dei parametri del modello, passando dai classici 16 bit (`FP16` o `BF16`) a 8, 4 o persino 3 bit. Questo riduce drasticamente l'occupazione in VRAM e permette di trasferire i pesi più velocemente verso i core di calcolo.
+
+Nel mondo locale, il formato standard de facto è **GGUF** (introdotto dall'ecosistema `llama.cpp`), che impacchetta pesi, vocabolario e metadati in un unico file ed è supportato da runtime come Ollama, LM Studio, Jan e `llama-server`.
+
+### Le sigle da conoscere (`Q4_K_M`, `Q5_K_M`, `Q8_0`)
+Non tutti i metodi a 4 bit sono uguali. La quantizzazione ingenua applica la stessa scala a tutti i pesi, degradando molto i layer più sensibili (come le proiezioni dell'attenzione o l'output finale). I formati **K-quants** (es. `Q4_K_M`) risolvono il problema usando una **quantizzazione mista**: assegnano 6 bit ai tensori critici e 4 bit ai restanti.
+
+| Formato | Bit per peso (media) | Riduzione VRAM vs FP16 | Impatto sulla qualità | Quando sceglierlo |
+| :--- | :--- | :--- | :--- | :--- |
+| **FP16 / BF16** | 16.0 bpw | — | Nessuno (baseline) | Solo se hai VRAM in abbondanza o per fine-tuning |
+| **Q8_0** | ~8.5 bpw | ~45% | Trascurabile (&lt;0.1% perplexity) | Quando vuoi la massima fedeltà senza pagare il costo del 16-bit |
+| **Q5_K_M** | ~5.7 bpw | ~63% | Minimo | Ottimo compromesso per ragionamento e generazione di codice |
+| **Q4_K_M** | ~4.8 bpw | ~69% | Molto contenuto | **Standard consigliato**: miglior equilibrio velocità/qualità |
+| **IQ3_XXS** | ~3.1 bpw | ~80% | Visibile su task complessi | Solo per far entrare modelli grandi (es. 32B/70B) in VRAM stretta |
+
+### Fabbisogno di memoria per dimensione del modello
+
+| Dimensione Modello | FP16 (16-bit) | Q8_0 (8-bit) | Q4_K_M (4-bit) | Hardware tipico consigliato |
+| :--- | :--- | :--- | :--- | :--- |
+| **3B parametri** | ~6.0 GB | ~3.5 GB | ~2.2 GB | Laptop standard, GPU entry-level (6–8 GB), Raspberry Pi 5 (8 GB) |
+| **7B – 8B parametri** | ~16.0 GB | ~8.5 GB | ~5.0 GB | GPU consumer (RTX 3060/4060 8–12 GB) o Mac Apple Silicon (16 GB RAM) |
+| **14B parametri** | ~28.0 GB | ~15.0 GB | ~9.0 GB | GPU 12–16 GB (RTX 4070 Ti / 4080) o Mac con 24–32 GB RAM |
+| **32B – 34B parametri** | ~64.0 GB | ~35.0 GB | ~20.0 GB | GPU 24 GB (RTX 3090/4090) o Mac Studio / MacBook Pro (36–64 GB RAM) |
+| **70B parametri** | ~140.0 GB | ~75.0 GB | ~40.0 GB | Multi-GPU (es. 2× RTX 3090) o Mac Studio con 64–96 GB di memoria unificata |
+
+---
+
+## 3. Il costo nascosto: la KV Cache e le finestre di contesto
+
+Uno degli errori più comuni quando si dimensiona un sistema locale è calcolare solo il peso del file GGUF. Durante l'inferenza, il modello deve mantenere in memoria i vettori **Key** e **Value** di tutti i token precedenti per non doverli ricalcolare a ogni step: questa struttura è la **KV Cache**.
+
+L'occupazione della KV cache cresce **linearmente** con la lunghezza del contesto ($L$) e con la dimensione del batch ($B$):
+
+$$\text{Memoria KV (byte)} = 2 \times n_{\text{layers}} \times n_{\text{kv\_heads}} \times d_{\text{head}} \times L \times B \times \text{byte\_per\_elemento}$$
+
+In termini pratici, su un modello da 8B–14B con **Grouped-Query Attention (GQA)**, portare il contesto da `4.096` a `32.768` token può richiedere **da 2 a 6 GB di VRAM aggiuntivi**. Se la memoria video si satura, il runtime sposta parte dei layer sulla RAM di sistema (*CPU offloading*), facendo crollare la velocità da 50 token/s a 4–5 token/s.
+
+### Due ottimizzazioni essenziali da attivare
+* **FlashAttention (`-fa`):** riduce l'uso di memoria temporanea durante il calcolo dell'attenzione e accelera sensibilmente la fase di *prefill* sui prompt lunghi.
+* **Quantizzazione della KV Cache (`q8_0`):** molti runtime consentono di quantizzare anche la KV cache a 8 bit, dimezzando l'impatto dei contesti lunghi con una perdita qualitativa quasi impercettibile.
+
+---
+
+## 4. Scegliere il runtime giusto
+
+Non esiste un solo motore di inferenza: la scelta dipende dal caso d'uso (sviluppo singolo su laptop vs servizio multi-utente su server).
+
+| Runtime | Punti di forza | Limiti principali | Ideale per |
+| :--- | :--- | :--- | :--- |
+| **llama.cpp** | Massima portabilità (CUDA, Metal, Vulkan, CPU), controllo granulare su ogni flag, leggero | Meno ottimizzato per alto traffico concorrente | Sviluppo locale, CLI, integrazione diretta C++/Python, Edge AI |
+| **Ollama** | Installazione immediata, gestione automatica dei modelli, API compatibile OpenAI | Meno flessibilità sui parametri avanzati di basso livello | Prototipazione rapida su desktop e laptop |
+| **vLLM / SGLang** | *PagedAttention*, *continuous batching*, throughput altissimo con decine di richieste parallele | Richiede GPU NVIDIA/AMD dedicate e Linux; poco adatto a macOS | Server aziendali, API interne multi-utente in produzione |
+| **MLX (Apple)** | Sfrutta nativamente l'architettura a memoria unificata di Apple Silicon | Esclusivo per ecosistema macOS | Chi lavora su MacBook Pro M-series o Mac Studio |
+
+---
+
+## 5. Laboratorio pratico: avviare il server e misurare le metriche reali
+
+Per valutare seriamente un modello locale non basta aprire una chat e chiedere *"Ciao, come stai?"*. Dobbiamo esporre un endpoint standard e misurare tre indicatori chiave:
+1. **TTFT (*Time To First Token*):** reattività percepita dall'utente.
+2. **ITL (*Inter-Token Latency*) / Throughput:** velocità di generazione in token al secondo (`tok/s`).
+3. **Aderenza allo schema:** capacità del modello quantizzato di produrre output strutturati (es. JSON valido) senza errori di sintassi.
+
+### Passo 1: Avvio del server con `llama.cpp`
+Avviamo `llama-server` caricando tutti i layer sulla GPU (`--n-gpu-layers 99`), abilitando FlashAttention (`-fa`) e quantizzando la KV cache a 8 bit per risparmiare VRAM:
+
+```bash
+llama-server \
+  -m ./modello-8b-instruct-Q4_K_M.gguf \
+  --ctx-size 16384 \
+  --n-gpu-layers 99 \
+  --flash-attn \
+  --cache-type-k q8_0 \
+  --cache-type-v q8_0 \
+  --port 8080
+```
+
+### Passo 2: Script Python per benchmark streaming (TTFT + tok/s)
+Usando lo streaming (`stream=True`), possiamo separare il tempo necessario a elaborare il prompt dalla velocità pura di generazione:
+
+```python
+import json
+import time
+import requests
+
+URL = "http://localhost:8080/v1/chat/completions"
+
+def benchmark_local_llm(prompt: str, max_tokens: int = 300):
+    payload = {
+        "model": "local-model",
+        "messages": [
+            {"role": "system", "content": "Sei un assistente tecnico preciso. Rispondi in italiano."},
+            {"role": "user", "content": prompt}
+        ],
+        "temperature": 0.1,
+        "max_tokens": max_tokens,
+        "stream": True
+    }
+
+    t_start = time.perf_counter()
+    t_first_token = None
+    token_chunks = 0
+
+    with requests.post(URL, json=payload, stream=True) as response:
+        response.raise_for_status()
+        for line in response.iter_lines():
+            if not line:
+                continue
+            decoded = line.decode("utf-8")
+            if decoded.startswith("data: ") and decoded != "data: [DONE]":
+                data = json.loads(decoded[6:])
+                delta = data["choices"][0]["delta"].get("content", "")
+                if delta:
+                    if t_first_token is None:
+                        t_first_token = time.perf_counter()
+                    token_chunks += 1
+
+    t_end = time.perf_counter()
+    ttft = (t_first_token - t_start) if t_first_token else 0.0
+    gen_time = (t_end - t_first_token) if t_first_token else 0.0
+    tps = token_chunks / gen_time if gen_time > 0 else 0.0
+
+    print(f"TTFT (latenza primo token): {ttft * 1000:.0f} ms")
+    print(f"Chunk generati: {token_chunks} in {gen_time:.2f}s")
+    print(f"Velocità generazione: {tps:.1f} tok/s")
+
+if __name__ == "__main__":
+    test_prompt = (
+        "Spiega in 5 punti perché l'inferenza di un LLM è memory-bandwidth bound "
+        "e come la quantizzazione mitigano questo limite."
+    )
+    benchmark_local_llm(test_prompt)
+```
+
+### Come leggere i risultati
+* **Oltre 40 tok/s:** generazione più veloce della lettura umana; ideale per interfacce interattive, assistenti IDE e agenti multi-step.
+* **15 – 35 tok/s:** fluidità ottima per chat, sintesi documentale e pipeline RAG locali.
+* **Sotto i 10 tok/s:** utilizzabile per elaborazioni asincrone o batch notturni, ma frustrante per l'uso interattivo.
+
+---
+
+## 6. Quando conviene il locale e quando restare sul cloud
+
+Portare l'inferenza in casa non è un dogma ideologico, ma una scelta architetturale. Prima di acquistare hardware o mantenere infrastruttura, valuta questi quattro criteri:
+
+* **Privacy e conformità normativa:** se tratti cartelle cliniche, atti legali, dati finanziari o codice sorgente proprietario, l'esecuzione *on-premise* elimina alla radice il trasferimento verso terze parti.
+* **Economia di scala (TCO):** l'hardware locale ha un costo fisso (CapEx + energia elettrica). Se la tua applicazione elabora milioni di token al giorno con traffico costante, una workstation dedicata si ripaga in pochi mesi. Se il traffico è sporadico o imprevedibile, le API *pay-per-token* restano imbattibili.
+* **Resilienza e ambienti offline:** fabbriche, laboratori, navi, dispositivi sul campo o sistemi *air-gapped* non possono dipendere dalla connettività verso un data center esterno.
+* **Complessità cognitiva:** per estrazione strutturata, classificazione, traduzione tecnica, RAG su knowledge base aziendali e completamento codice, i modelli open-weight tra **8B e 32B** coprono oggi oltre l'80% delle esigenze reali. Per ragionamento astratto estremo o contesti da centinaia di migliaia di token, i modelli *frontier* cloud conservano ancora un vantaggio netto.
+
+---
+
+## 7. Checklist operativa prima del rilascio
+
+Prima di dichiarare pronto il tuo stack LLM locale, verifica questi cinque punti:
+
+1. **Margine di sicurezza sulla memoria:** lascia sempre il **15–20% di VRAM/RAM libera** per il sistema operativo, i driver grafici ed eventuali picchi della KV cache.
+2. **Baseline prudente:** inizia con un modello **8B o 14B** quantizzato **Q4_K_M**; passa a **32B** o a **Q5_K_M** solo se i test dimostrano errori sui tuoi task specifici.
+3. **Test con contesto pieno:** non misurare la velocità solo con prompt da 50 parole; simula la lunghezza reale dei tuoi documenti RAG (es. 8.000 o 16.000 token) per verificare che non scatti lo swap su RAM.
+4. **Validazione su output vincolati:** esegui almeno 20 test di *structured output* (JSON schema, chiamate a funzioni, estrazione entità) confrontando la versione quantizzata con quella a 16 bit.
+5. **Astrazione del client:** usa sempre endpoint compatibili con lo standard OpenAI (`/v1/chat/completions`), così da poter passare da locale a cloud (o cambiare modello) modificando una sola riga di configurazione.
