@@ -10,9 +10,11 @@
   interface Props {
     headings: Heading[];
     title: string;
+    /** Hide the "// title" label (when a wrapper such as <summary> already shows it). */
+    showTitle?: boolean;
   }
 
-  let { headings, title }: Props = $props();
+  let { headings, title, showTitle = true }: Props = $props();
 
   const tocHeadings = $derived(headings.filter((h) => h.depth >= 2));
 
@@ -31,6 +33,27 @@
 
   onMount(() => {
     let raf = 0;
+    let lastScrolledIdx = -1;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Long tables of contents scroll inside their container (sidebar / mobile
+    // panel). Keep the active entry in view there, centered when it leaves.
+    const revealActive = (idx: number) => {
+      if (idx === lastScrolledIdx) return;
+      lastScrolledIdx = idx;
+      const scroller = listEl?.closest<HTMLElement>('[data-toc-scroll]');
+      const item = itemEls[idx];
+      if (!scroller || !item) return;
+      if (scroller.scrollHeight <= scroller.clientHeight) return;
+      const s = scroller.getBoundingClientRect();
+      const r = item.getBoundingClientRect();
+      const margin = 32;
+      if (r.top >= s.top + margin && r.bottom <= s.bottom - margin) return;
+      scroller.scrollTo({
+        top: scroller.scrollTop + (r.top - s.top) - s.height / 2 + r.height / 2,
+        behavior: reduceMotion.matches ? 'auto' : 'smooth',
+      });
+    };
 
     const update = () => {
       raf = 0;
@@ -70,6 +93,7 @@
       const nextCenter = idx + 1 < centers.length ? centers[idx + 1] : centers[idx];
 
       activeIndex = idx;
+      revealActive(idx);
       dotY = centers[idx];
       // The rail fills continuously from the active item toward the next one.
       fillY = centers[idx] + (nextCenter - centers[idx]) * f;
@@ -108,7 +132,10 @@
 {#if tocHeadings.length > 0}
   <nav aria-label={title} class="toc text-sm">
     <div class="mb-4 flex items-center justify-between gap-2">
-      <p class="font-mono text-xs uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+      <p
+        class="font-mono text-xs uppercase tracking-wider text-cyan-700 dark:text-cyan-300"
+        class:sr-only={!showTitle}
+      >
         <span aria-hidden="true">//</span>{' '}{title}
       </p>
       <span

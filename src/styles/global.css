@@ -228,6 +228,19 @@
   }
 }
 
+/* Slim scrollbar for long tables of contents. */
+.toc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(34 211 238 / 0.45) transparent;
+}
+.toc-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.toc-scroll::-webkit-scrollbar-thumb {
+  background: rgb(34 211 238 / 0.45);
+  border-radius: 999px;
+}
+
 /* Reading progress bar pinned to the top of the viewport. */
 .read-progress {
   position: fixed;
