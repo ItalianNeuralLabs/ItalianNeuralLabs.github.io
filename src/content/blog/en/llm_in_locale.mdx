@@ -80,92 +80,7 @@ There is no single inference engine for every scenario: the right choice depends
 
 ---
 
-## 5. Hands-On Lab: Starting the Server and Measuring Real Metrics
-
-To seriously evaluate a local model, opening a chat window and asking *"Hi, how are you?"* isn't enough. You need to expose a standard endpoint and measure three key indicators:
-1. **TTFT (*Time To First Token*):** Perceived responsiveness for the end user.
-2. **ITL (*Inter-Token Latency*) / Throughput:** Generation speed in tokens per second (`tok/s`).
-3. **Schema adherence:** The quantized model's ability to output structured data (e.g., valid JSON) without syntax errors.
-
-### Step 1: Start the Server with `llama.cpp`
-Launch `llama-server` by offloading all layers to the GPU (`--n-gpu-layers 99`), enabling FlashAttention (`--flash-attn`), and quantizing the KV cache to 8-bit to save VRAM:
-
-```bash
-llama-server \
-  -m ./model-8b-instruct-Q4_K_M.gguf \
-  --ctx-size 16384 \
-  --n-gpu-layers 99 \
-  --flash-attn \
-  --cache-type-k q8_0 \
-  --cache-type-v q8_0 \
-  --port 8080
-```
-
-### Step 2: Python Script for Streaming Benchmarks (TTFT + tok/s)
-Using streaming (`stream=True`), we can separate the time spent processing the prompt from pure generation throughput:
-
-```python
-import json
-import time
-import requests
-
-URL = "http://localhost:8080/v1/chat/completions"
-
-def benchmark_local_llm(prompt: str, max_tokens: int = 300):
-    payload = {
-        "model": "local-model",
-        "messages": [
-            {"role": "system", "content": "You are a precise technical assistant. Answer in English."},
-            {"role": "user", "content": prompt}
-        ],
-        "temperature": 0.1,
-        "max_tokens": max_tokens,
-        "stream": True
-    }
-
-    t_start = time.perf_counter()
-    t_first_token = None
-    token_chunks = 0
-
-    with requests.post(URL, json=payload, stream=True) as response:
-        response.raise_for_status()
-        for line in response.iter_lines():
-            if not line:
-                continue
-            decoded = line.decode("utf-8")
-            if decoded.startswith("data: ") and decoded != "data: [DONE]":
-                data = json.loads(decoded[6:])
-                delta = data["choices"][0]["delta"].get("content", "")
-                if delta:
-                    if t_first_token is None:
-                        t_first_token = time.perf_counter()
-                    token_chunks += 1
-
-    t_end = time.perf_counter()
-    ttft = (t_first_token - t_start) if t_first_token else 0.0
-    gen_time = (t_end - t_first_token) if t_first_token else 0.0
-    tps = token_chunks / gen_time if gen_time > 0 else 0.0
-
-    print(f"TTFT (first-token latency): {ttft * 1000:.0f} ms")
-    print(f"Chunks generated: {token_chunks} in {gen_time:.2f}s")
-    print(f"Generation speed: {tps:.1f} tok/s")
-
-if __name__ == "__main__":
-    test_prompt = (
-        "Explain in 5 bullet points why LLM inference is memory-bandwidth bound "
-        "and how quantization mitigates this bottleneck."
-    )
-    benchmark_local_llm(test_prompt)
-```
-
-### How to Interpret the Results
-* **Above 40 tok/s:** Faster than human reading speed; ideal for interactive interfaces, IDE assistants, and multi-step agents.
-* **15 – 35 tok/s:** Smooth performance for chat, document summarization, and local RAG pipelines.
-* **Below 10 tok/s:** Usable for asynchronous processing or overnight batch jobs, but frustrating for interactive use.
-
----
-
-## 6. When Local Makes Sense—and When to Stay in the Cloud
+## 5. When Local Makes Sense—and When to Stay in the Cloud
 
 Bringing inference in-house isn't an ideological dogma; it's an architectural trade-off. Before buying hardware or maintaining infrastructure, weigh these four criteria:
 
@@ -176,7 +91,7 @@ Bringing inference in-house isn't an ideological dogma; it's an architectural tr
 
 ---
 
-## 7. Pre-Release Operational Checklist
+## 6. Pre-Release Operational Checklist
 
 Before calling your local LLM stack production-ready, verify these five points:
 

@@ -80,92 +80,7 @@ Non esiste un solo motore di inferenza: la scelta dipende dal caso d'uso (svilup
 
 ---
 
-## 5. Laboratorio pratico: avviare il server e misurare le metriche reali
-
-Per valutare seriamente un modello locale non basta aprire una chat e chiedere *"Ciao, come stai?"*. Dobbiamo esporre un endpoint standard e misurare tre indicatori chiave:
-1. **TTFT (*Time To First Token*):** reattività percepita dall'utente.
-2. **ITL (*Inter-Token Latency*) / Throughput:** velocità di generazione in token al secondo (`tok/s`).
-3. **Aderenza allo schema:** capacità del modello quantizzato di produrre output strutturati (es. JSON valido) senza errori di sintassi.
-
-### Passo 1: Avvio del server con `llama.cpp`
-Avviamo `llama-server` caricando tutti i layer sulla GPU (`--n-gpu-layers 99`), abilitando FlashAttention (`-fa`) e quantizzando la KV cache a 8 bit per risparmiare VRAM:
-
-```bash
-llama-server \
-  -m ./modello-8b-instruct-Q4_K_M.gguf \
-  --ctx-size 16384 \
-  --n-gpu-layers 99 \
-  --flash-attn \
-  --cache-type-k q8_0 \
-  --cache-type-v q8_0 \
-  --port 8080
-```
-
-### Passo 2: Script Python per benchmark streaming (TTFT + tok/s)
-Usando lo streaming (`stream=True`), possiamo separare il tempo necessario a elaborare il prompt dalla velocità pura di generazione:
-
-```python
-import json
-import time
-import requests
-
-URL = "http://localhost:8080/v1/chat/completions"
-
-def benchmark_local_llm(prompt: str, max_tokens: int = 300):
-    payload = {
-        "model": "local-model",
-        "messages": [
-            {"role": "system", "content": "Sei un assistente tecnico preciso. Rispondi in italiano."},
-            {"role": "user", "content": prompt}
-        ],
-        "temperature": 0.1,
-        "max_tokens": max_tokens,
-        "stream": True
-    }
-
-    t_start = time.perf_counter()
-    t_first_token = None
-    token_chunks = 0
-
-    with requests.post(URL, json=payload, stream=True) as response:
-        response.raise_for_status()
-        for line in response.iter_lines():
-            if not line:
-                continue
-            decoded = line.decode("utf-8")
-            if decoded.startswith("data: ") and decoded != "data: [DONE]":
-                data = json.loads(decoded[6:])
-                delta = data["choices"][0]["delta"].get("content", "")
-                if delta:
-                    if t_first_token is None:
-                        t_first_token = time.perf_counter()
-                    token_chunks += 1
-
-    t_end = time.perf_counter()
-    ttft = (t_first_token - t_start) if t_first_token else 0.0
-    gen_time = (t_end - t_first_token) if t_first_token else 0.0
-    tps = token_chunks / gen_time if gen_time > 0 else 0.0
-
-    print(f"TTFT (latenza primo token): {ttft * 1000:.0f} ms")
-    print(f"Chunk generati: {token_chunks} in {gen_time:.2f}s")
-    print(f"Velocità generazione: {tps:.1f} tok/s")
-
-if __name__ == "__main__":
-    test_prompt = (
-        "Spiega in 5 punti perché l'inferenza di un LLM è memory-bandwidth bound "
-        "e come la quantizzazione mitigano questo limite."
-    )
-    benchmark_local_llm(test_prompt)
-```
-
-### Come leggere i risultati
-* **Oltre 40 tok/s:** generazione più veloce della lettura umana; ideale per interfacce interattive, assistenti IDE e agenti multi-step.
-* **15 – 35 tok/s:** fluidità ottima per chat, sintesi documentale e pipeline RAG locali.
-* **Sotto i 10 tok/s:** utilizzabile per elaborazioni asincrone o batch notturni, ma frustrante per l'uso interattivo.
-
----
-
-## 6. Quando conviene il locale e quando restare sul cloud
+## 5. Quando conviene il locale e quando restare sul cloud
 
 Portare l'inferenza in casa non è un dogma ideologico, ma una scelta architetturale. Prima di acquistare hardware o mantenere infrastruttura, valuta questi quattro criteri:
 
@@ -176,7 +91,7 @@ Portare l'inferenza in casa non è un dogma ideologico, ma una scelta architettu
 
 ---
 
-## 7. Checklist operativa prima del rilascio
+## 6. Checklist operativa prima del rilascio
 
 Prima di dichiarare pronto il tuo stack LLM locale, verifica questi cinque punti:
 
